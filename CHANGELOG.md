@@ -94,7 +94,6 @@ jumped. First release delivered through the in-app updater.
   leave the layout flow entirely while remaining audible to screen
   readers.
 
-
 ## [0.1.2] - 2026-11-27
 
 Six rounds of design, architecture, and benchmark-gap closure across the
