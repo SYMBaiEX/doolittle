@@ -6,6 +6,7 @@ import type { RunReceipt } from "../../apps/desktop/src/renderer/chat/models";
 import { RunReceiptView } from "../../apps/desktop/src/renderer/chat/RunReceiptView";
 import {
   formatRunElapsed,
+  LIVE_TOOL_ACTIVITY_MIN_VISIBLE_MS,
   liveRunActivity,
   runActivityItems,
 } from "../../apps/desktop/src/renderer/chat/run-activity";
@@ -267,6 +268,160 @@ it("summarizes current tool activity and elapsed time from live receipt evidence
     label: "Reading file",
     detail: "notes.ts",
   });
+});
+
+it("holds a fast completed tool as a truthful completion echo until the visible dwell ends", () => {
+  const startedAtMs = Date.parse(startedAt);
+  const activityId = "native:fast-shell";
+  const start = {
+    ...step("action-started", 1, 10_000, {
+      activeAction: "TERMINAL_SHELL",
+    }),
+    activity: {
+      id: activityId,
+      action: "TERMINAL_SHELL",
+      phase: "running" as const,
+      command: "nub run test:scope",
+    },
+  };
+  const completed = {
+    ...step("action-completed", 1, 10_100, {
+      status: "waiting",
+      lastAction: "TERMINAL_SHELL",
+    }),
+    activity: {
+      id: activityId,
+      action: "TERMINAL_SHELL",
+      phase: "completed" as const,
+      command: "nub run test:scope",
+    },
+  };
+  const thinking = step("thinking", 1, 10_150, { status: "thinking" });
+  const receipt = { latest: thinking, events: [start, completed, thinking] };
+  const at = (ms: number) => liveRunActivity(receipt, startedAtMs + ms);
+
+  const holdUntilMs = startedAtMs + 10_000 + LIVE_TOOL_ACTIVITY_MIN_VISIBLE_MS;
+  expect(at(10_150)).toMatchObject({
+    label: "Shell command completed",
+    detail: "nub run test:scope",
+    holdUntilMs,
+  });
+  expect(at(holdUntilMs - startedAtMs - 1)).toMatchObject({
+    label: "Shell command completed",
+  });
+  expect(at(holdUntilMs - startedAtMs)).toMatchObject({ label: "Thinking" });
+});
+
+it("does not add a completion echo after a tool already had a perceptible run", () => {
+  const startedAtMs = Date.parse(startedAt);
+  const activityId = "native:slow-shell";
+  const start = {
+    ...step("action-started", 1, 10_000, {
+      activeAction: "TERMINAL_SHELL",
+    }),
+    activity: {
+      id: activityId,
+      action: "TERMINAL_SHELL",
+      phase: "running" as const,
+      command: "nub run test:scope",
+    },
+  };
+  const completed = {
+    ...step("action-completed", 1, 11_300, {
+      status: "waiting",
+      lastAction: "TERMINAL_SHELL",
+    }),
+    activity: {
+      id: activityId,
+      action: "TERMINAL_SHELL",
+      phase: "completed" as const,
+      command: "nub run test:scope",
+    },
+  };
+  const thinking = step("thinking", 1, 11_320, { status: "thinking" });
+
+  expect(
+    liveRunActivity(
+      { latest: thinking, events: [start, completed, thinking] },
+      startedAtMs + 11_320,
+    ),
+  ).toMatchObject({ label: "Thinking" });
+});
+
+it("keeps priority and terminal states ahead of a recent completion echo", () => {
+  const startedAtMs = Date.parse(startedAt);
+  const firstId = "native:first";
+  const start = {
+    ...step("action-started", 1, 10_000, { activeAction: "TERMINAL_SHELL" }),
+    activity: {
+      id: firstId,
+      action: "TERMINAL_SHELL",
+      phase: "running" as const,
+    },
+  };
+  const completed = {
+    ...step("action-completed", 1, 10_100, {
+      status: "waiting",
+      lastAction: "TERMINAL_SHELL",
+    }),
+    activity: {
+      id: firstId,
+      action: "TERMINAL_SHELL",
+      phase: "completed" as const,
+    },
+  };
+  const approval = step("approvals", 1, 10_150, {
+    pendingApprovals: 1,
+    status: "waiting",
+  });
+  expect(
+    liveRunActivity(
+      { latest: approval, events: [start, completed, approval] },
+      startedAtMs + 10_150,
+    ),
+  ).toMatchObject({ label: "Waiting for approval" });
+
+  const next = {
+    ...step("action-started", 2, 10_200, {
+      activeAction: "READ_FILE",
+      status: "acting",
+    }),
+    activity: {
+      id: "native:second",
+      action: "READ_FILE",
+      phase: "running" as const,
+      paths: ["/repo/notes.ts"],
+    },
+  };
+  expect(
+    liveRunActivity(
+      { latest: next, events: [start, completed, next] },
+      startedAtMs + 10_200,
+    ),
+  ).toMatchObject({ label: "Reading file", detail: "notes.ts" });
+
+  const cancelled = step("cancelled", 1, 10_250, {
+    status: "cancelled",
+    endedAt: new Date(Date.parse(startedAt) + 10_250).toISOString(),
+    terminalReason: "cancelled",
+  });
+  expect(
+    liveRunActivity(
+      { latest: cancelled, events: [start, completed, cancelled] },
+      startedAtMs + 10_250,
+    ),
+  ).toBeNull();
+  const failed = step("error", 1, 10_250, {
+    status: "error",
+    endedAt: new Date(Date.parse(startedAt) + 10_250).toISOString(),
+    terminalReason: "error",
+  });
+  expect(
+    liveRunActivity(
+      { latest: failed, events: [start, completed, failed] },
+      startedAtMs + 10_250,
+    ),
+  ).toBeNull();
 });
 
 it("uses current run facts without inventing granular activity", () => {
