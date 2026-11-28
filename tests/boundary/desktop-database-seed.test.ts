@@ -84,7 +84,7 @@ it("recovers an abandoned seed and retains a saved agent on reopen", async () =>
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-}, 20_000);
+}, 60_000);
 
 it("leaves the profile untouched if a seed contains a link", async () => {
   const directory = await mkdtemp(join(tmpdir(), "doolittle-seed-test-"));

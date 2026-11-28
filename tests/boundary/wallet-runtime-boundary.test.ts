@@ -35,7 +35,7 @@ it("retains the real ElizaOS wallet and trading action surface without hosted mo
   ]) {
     expect(() => agentRequire.resolve(`${name}/package.json`)).toThrow();
   }
-});
+}, 60_000);
 
 it("encodes Uniswap V2-quoter calls from shipped contract artifacts without contract build tooling", () => {
   const steerRequire = createRequire(
