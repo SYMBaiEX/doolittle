@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@elizaos/core": "workspace:2.0.5",
-    "@doolittle/provider-transport": "0.1.2"
+    "@doolittle/provider-transport": "0.1.3"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
