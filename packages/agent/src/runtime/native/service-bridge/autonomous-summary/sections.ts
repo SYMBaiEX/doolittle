@@ -89,7 +89,7 @@ export function buildCodingAgentSection(
       typeof input.native.codingAgent.repoStatus === "function" &&
       typeof input.native.codingAgent.repoDiff === "function" &&
       typeof input.native.codingAgent.repoLog === "function",
-    shell: typeof input.native.codingAgent.run === "function",
+    shell: typeof input.native.shell?.run === "function",
     delegation: Boolean(input.native.agentOrchestrator),
   };
 }

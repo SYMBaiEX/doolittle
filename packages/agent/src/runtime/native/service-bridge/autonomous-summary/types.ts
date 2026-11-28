@@ -3,6 +3,7 @@ import type {
   NativeAgentOrchestratorService,
   NativeAgentSkillsService,
   NativeCodingAgentService,
+  NativeShellService,
   NativeTrajectoryLoggerService,
 } from "../runtime-contracts";
 
@@ -11,6 +12,7 @@ export type NativeServicesSnapshot = {
   agentOrchestrator: NativeAgentOrchestratorService;
   codingAgent: NativeCodingAgentService;
   trajectoryLogger: NativeTrajectoryLoggerService;
+  shell?: NativeShellService;
   actionPlanning?: unknown;
   operatorPlanning?: unknown;
   approval?: unknown;

@@ -1,11 +1,7 @@
 import { DOOLITTLE_CODING_AGENT_SERVICE } from "@doolittle/contracts";
 import type { Service } from "@elizaos/core";
 import { Service as ElizaService, type IAgentRuntime } from "@elizaos/core";
-import { buildCodingAgentContext } from "./runtime";
-import type {
-  CodingAgentContextOptions,
-  CodingAgentPluginOptions,
-} from "./types";
+import type { CodingAgentPluginOptions } from "./types";
 
 export function createCodingAgentServiceClass(
   options: CodingAgentPluginOptions,
@@ -13,11 +9,10 @@ export function createCodingAgentServiceClass(
   class CodingAgentService extends ElizaService {
     static serviceType = DOOLITTLE_CODING_AGENT_SERVICE;
     capabilityDescription =
-      "Coding workspace service for project files, repository inspection, and shell execution.";
+      "Coding workspace service for project files and repository inspection.";
 
     private readonly workspace = options.workspace;
     private readonly repository = options.repository;
-    private readonly shell = options.shell;
 
     constructor(runtime?: IAgentRuntime) {
       super(runtime);
@@ -28,10 +23,6 @@ export function createCodingAgentServiceClass(
     }
 
     async stop(): Promise<void> {}
-
-    workspaceRoot() {
-      return this.workspace.root();
-    }
 
     async workspaceSummary(limit = 40) {
       return this.workspace.summaryAsync
@@ -88,10 +79,6 @@ export function createCodingAgentServiceClass(
       return this.repository.recentCommits(limit);
     }
 
-    run(command: string) {
-      return this.shell.run(command);
-    }
-
     inspectProject(
       targetPath?: string,
       inspectionOptions?: Parameters<
@@ -110,19 +97,6 @@ export function createCodingAgentServiceClass(
 
     resolveProjectTarget(inputPath: string) {
       return options.resolveProjectTarget(inputPath, this.workspace.root());
-    }
-
-    context(
-      taskDescription: string,
-      contextOptions: CodingAgentContextOptions = {},
-    ) {
-      const workspaceRoot = this.workspace.root();
-      return buildCodingAgentContext({
-        taskDescription,
-        workspaceRoot,
-        repositoryAvailable: this.repository.isRepository?.() ?? false,
-        contextOptions,
-      });
     }
   }
 

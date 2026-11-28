@@ -1,8 +1,4 @@
 import type {
-  CodingIteration,
-  ConnectorType,
-  HumanFeedback,
-  InteractionMode,
   LocalCodebaseMatch,
   LocalProjectInspection,
   LocalProjectTarget,
@@ -71,14 +67,6 @@ export interface RepositoryServiceLike {
   recentCommits(limit?: number): Promise<string>;
 }
 
-export interface TerminalServiceLike {
-  run(
-    command: string,
-    timeoutMs?: number,
-    abortSignal?: AbortSignal,
-  ): Promise<unknown> | unknown;
-}
-
 export type InspectLocalProject = (
   projectPath: string,
   options?: {
@@ -97,17 +85,6 @@ export type ResolveLocalProjectTarget = (
   inputPath: string,
   workspaceRoot: string,
 ) => LocalProjectTarget | undefined;
-
-export interface CodingAgentContextOptions {
-  sessionId?: string;
-  workingDirectory?: string;
-  maxIterations?: number;
-  interactionMode?: InteractionMode;
-  connectorType?: ConnectorType;
-  metadata?: Record<string, string>;
-  iterations?: CodingIteration[];
-  allFeedback?: HumanFeedback[];
-}
 
 export interface CodingAgentPluginOptions {
   workspace: Pick<
@@ -128,7 +105,6 @@ export interface CodingAgentPluginOptions {
     RepositoryServiceLike,
     "isRepository" | "status" | "diffStat" | "recentCommits"
   >;
-  shell: Pick<TerminalServiceLike, "run">;
   inspectProject: InspectLocalProject;
   findCodebases: FindLocalCodebases;
   resolveProjectTarget: ResolveLocalProjectTarget;
