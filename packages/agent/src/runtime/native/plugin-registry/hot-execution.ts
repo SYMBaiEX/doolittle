@@ -52,9 +52,6 @@ export async function loadHotExecutionPlugins(
         diffStat: () => services.repository.diffStat(),
         recentCommits: (limit = 10) => services.repository.recentCommits(limit),
       },
-      shell: {
-        run: (command) => services.terminal.run(command),
-      },
       inspectProject: inspectLocalProject,
       findCodebases: (query, workspaceRoot) =>
         findLocalCodebases(query, workspaceRoot),

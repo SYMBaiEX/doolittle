@@ -37,27 +37,6 @@ export type NativeAgentSkillsService = Pick<
   | "setSkillEnabled"
 >;
 
-export interface NativeCodingIteration {
-  index: number;
-  startedAt: number;
-  completedAt?: number;
-  generatedCode?: string;
-  fileOperations: unknown[];
-  commandResults: unknown[];
-  errors: unknown[];
-  feedback: unknown[];
-  selfCorrected: boolean;
-  summary?: string;
-}
-
-export interface NativeHumanFeedback {
-  id: string;
-  timestamp: number;
-  text: string;
-  iterationRef?: number;
-  type: "correction" | "guidance" | "approval" | "rejection";
-}
-
 export type NativeTrajectoryLoggerService = SdkTrajectoryLogger;
 
 export const ACP_SUBPROCESS_SERVICE = "ACP_SUBPROCESS_SERVICE";
@@ -227,7 +206,6 @@ export interface NativeAgentOrchestratorService {
 }
 
 export interface NativeCodingAgentService {
-  workspaceRoot(): string;
   workspaceSummary(limit?: number): string | Promise<string>;
   read(path: string): unknown;
   write(path: string, content: string): unknown;
@@ -248,7 +226,6 @@ export interface NativeCodingAgentService {
   repoStatus(): Promise<unknown>;
   repoDiff(): Promise<unknown>;
   repoLog(limit?: number): Promise<unknown>;
-  run(command: string): Promise<unknown>;
   inspectProject(
     targetPath?: string,
     options?: { signal?: AbortSignal },
@@ -265,19 +242,6 @@ export interface NativeCodingAgentService {
         kind: "directory" | "file";
       }
     | undefined;
-  context(
-    taskDescription: string,
-    options?: {
-      sessionId?: string;
-      workingDirectory?: string;
-      maxIterations?: number;
-      interactionMode?: unknown;
-      connectorType?: unknown;
-      metadata?: Record<string, string>;
-      iterations?: NativeCodingIteration[];
-      allFeedback?: NativeHumanFeedback[];
-    },
-  ): unknown;
 }
 
 export interface NativeCodeGenerationService {

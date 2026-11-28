@@ -28,7 +28,6 @@ export {
 } from "./shell";
 export {
   createNativeWorkspaceDirectory,
-  getNativeWorkspaceRoot,
   getNativeWorkspaceSummary,
   patchNativeWorkspaceFile,
   readNativeWorkspaceFile,

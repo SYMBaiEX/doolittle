@@ -1,10 +1,6 @@
 import type { RuntimeLike } from "../runtime-contracts";
 import { requireNativeCodingAgent } from "./native-services";
 
-export function getNativeWorkspaceRoot(runtime: RuntimeLike): string {
-  return requireNativeCodingAgent(runtime).workspaceRoot();
-}
-
 export async function getNativeWorkspaceSummary(
   runtime: RuntimeLike,
   limit = 40,
