@@ -326,6 +326,18 @@ export function ChatComposer({
       Number.isFinite(receiptNow) ? Math.max(clock, receiptNow) : clock,
     );
   }, [activeReceipt, clock, selectedId]);
+  const liveActivityHoldUntil = liveActivity?.holdUntilMs;
+  useEffect(() => {
+    if (!activeRunId || liveActivityHoldUntil === undefined) return;
+    // Completion echoes are display-only state. Wake the composer clock exactly
+    // at their honest expiry instead of letting the one-second elapsed-time
+    // interval keep a stale completion visible for an extra beat.
+    const timeout = window.setTimeout(
+      () => setClock(Date.now()),
+      Math.max(0, liveActivityHoldUntil - Date.now() + 1),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [activeRunId, liveActivityHoldUntil]);
   const formRef = useRef<HTMLFormElement>(null);
   const [approvalHeightBudget, setApprovalHeightBudget] = useState<
     number | null
