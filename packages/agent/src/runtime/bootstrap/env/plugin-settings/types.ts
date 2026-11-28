@@ -44,6 +44,7 @@ export interface PluginSettings {
   ANTHROPIC_SMALL_MODEL: string;
   ANTHROPIC_LARGE_MODEL: string;
   ANTHROPIC_AUTH_MODE?: "apikey" | "oauth" | "claude-cli";
+  ELIZA_BRAIN_PROVIDER?: string;
   SECRET_SALT: string;
   ENCRYPTION_SALT: string;
   PGLITE_DATA_DIR: string;

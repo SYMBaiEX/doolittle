@@ -1,3 +1,4 @@
+import { brainProviderPinForRoute } from "../../../linked-provider-accounts/brain-provider";
 import { getStoredElizaCloudCredentials } from "../../../native/account-auth/store";
 import type {
   BuildPluginSettingsDependencies,
@@ -61,4 +62,13 @@ export function applyLinkedProviderSettings(
       config.anthropicApiKey || process.env.ANTHROPIC_API_KEY;
     if (anthropicApiKey) settings.ANTHROPIC_API_KEY = anthropicApiKey;
   }
+
+  // Startup settings must carry the same strict provider pin as request-scoped
+  // turns; otherwise background text-model calls can fall back by priority
+  // before the first route synchronization.
+  settings.ELIZA_BRAIN_PROVIDER = brainProviderPinForRoute({
+    provider: modelProvider,
+    anthropicAuthMode: settings.ANTHROPIC_AUTH_MODE,
+    offlineBootstrapMode: config.offlineBootstrapMode,
+  });
 }

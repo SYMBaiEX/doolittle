@@ -1,29 +1,19 @@
 import {
   type GenerateTextParams,
   type IAgentRuntime,
-  ModelType,
+  TEXT_GENERATION_MODEL_TYPES,
   type TextGenerationModelType,
 } from "@elizaos/core";
 
 /**
  * The complete text-generation surface currently defined by ElizaOS.
  *
- * Provider plugins and Doolittle's dynamic provider selector share this one
- * list so a new SDK model class cannot be registered by one layer while being
- * silently ignored by another.
+ * Re-exported from upstream `@elizaos/core` (`TEXT_GENERATION_MODEL_TYPES`)
+ * under Doolittle's historical name: provider plugins and Doolittle's dynamic
+ * provider selector share this one list so a new SDK model class cannot be
+ * registered by one layer while being silently ignored by another.
  */
-export const ELIZA_TEXT_GENERATION_MODEL_TYPES = [
-  ModelType.TEXT_NANO,
-  ModelType.TEXT_SMALL,
-  ModelType.TEXT_MEDIUM,
-  ModelType.TEXT_LARGE,
-  ModelType.TEXT_MEGA,
-  ModelType.RESPONSE_HANDLER,
-  ModelType.ACTION_PLANNER,
-  ModelType.TEXT_REASONING_SMALL,
-  ModelType.TEXT_REASONING_LARGE,
-  ModelType.TEXT_COMPLETION,
-] as const satisfies readonly TextGenerationModelType[];
+export const ELIZA_TEXT_GENERATION_MODEL_TYPES = TEXT_GENERATION_MODEL_TYPES;
 
 const ELIZA_TEXT_GENERATION_MODEL_TYPE_SET = new Set<string>(
   ELIZA_TEXT_GENERATION_MODEL_TYPES,
