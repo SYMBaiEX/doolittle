@@ -1,16 +1,11 @@
 import { sdkModelProviderForRoute } from "@doolittle/contracts/model-route";
+import { getRuntimeModelSettings } from "@doolittle/provider-transport";
 import {
-  createElizaTextGenerationModelHandlers,
-  getRuntimeModelSettings,
-} from "@doolittle/provider-transport";
-import {
-  type GenerateTextParams,
   type IAgentRuntime,
   ModelType,
   NoModelProviderConfiguredError,
   type ResearchParams,
   type ResearchResult,
-  type TextGenerationModelType,
 } from "@elizaos/core";
 
 export const DOOLITTLE_MODEL_ROUTER_PRIORITY = 1_000;
@@ -33,33 +28,6 @@ function resolveRuntimeModelProviderPlugin(
   );
 }
 
-function createSelectedProviderTextModel(modelType: TextGenerationModelType) {
-  return async (
-    runtime: IAgentRuntime,
-    params: GenerateTextParams,
-  ): Promise<string> => {
-    const provider = resolveRuntimeModelProviderPlugin(runtime);
-    if (!provider || provider === DOOLITTLE_MODEL_ROUTER_PROVIDER) {
-      throw new NoModelProviderConfiguredError(
-        "Doolittle has no active model provider. Choose one in Settings.",
-      );
-    }
-
-    return runtime.useModel(modelType, params, provider);
-  };
-}
-
-/**
- * Registers Doolittle's live provider selection through Eliza's native model
- * registry. Explicit provider dispatch prevents this default router from
- * recursively selecting itself.
- */
-function createSelectedProviderTextModels() {
-  return createElizaTextGenerationModelHandlers((runtime, params, modelType) =>
-    createSelectedProviderTextModel(modelType)(runtime, params),
-  );
-}
-
 function createSelectedProviderResearchModel() {
   return async (
     runtime: IAgentRuntime,
@@ -75,9 +43,13 @@ function createSelectedProviderResearchModel() {
   };
 }
 
+/**
+ * Text generation is pinned through upstream ELIZA_BRAIN_PROVIDER dispatch.
+ * RESEARCH is outside that text-model override, so this remains the one live
+ * product-route adapter registered by Doolittle.
+ */
 export function createSelectedProviderModels() {
   return {
-    ...createSelectedProviderTextModels(),
     [ModelType.RESEARCH]: createSelectedProviderResearchModel(),
   };
 }

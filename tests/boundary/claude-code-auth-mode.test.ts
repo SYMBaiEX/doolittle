@@ -50,6 +50,9 @@ it("falls back to the Claude CLI only when no OAuth credential exists", () => {
     dependencies(),
   );
   expect(runtimeSettings.get("ANTHROPIC_AUTH_MODE")).toBe("claude-cli");
+  expect(runtimeSettings.get("ELIZA_BRAIN_PROVIDER")).toBe(
+    "@doolittle/plugin-claude-code",
+  );
 });
 
 it("uses native OAuth when an in-app sign-in account exists without CLI artifacts", () => {
@@ -65,6 +68,7 @@ it("uses native OAuth when an in-app sign-in account exists without CLI artifact
     }),
   );
   expect(runtimeSettings.get("ANTHROPIC_AUTH_MODE")).toBe("oauth");
+  expect(runtimeSettings.get("ELIZA_BRAIN_PROVIDER")).toBe("anthropic");
 });
 
 it("keeps native OAuth when linked credentials are already usable", () => {

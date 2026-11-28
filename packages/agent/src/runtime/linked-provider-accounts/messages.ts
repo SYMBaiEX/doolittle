@@ -3,6 +3,7 @@ import {
   providerErrorCodeForStatus,
 } from "@doolittle/provider-transport";
 import { displayCommand } from "../commands/command-execution";
+import { DOOLITTLE_UNCONFIGURED_BRAIN_PROVIDER } from "./brain-provider";
 import { resolveCloudApiBaseUrl } from "./cloud-url";
 
 export const ELIZA_CLOUD_BILLING_URL =
@@ -38,6 +39,18 @@ export function buildProviderFailureMessage(
   error: unknown,
   baseUrl?: string,
 ): string {
+  const pinFailure = readModelProviderPinFailure(error);
+  if (pinFailure) {
+    if (pinFailure.provider === DOOLITTLE_UNCONFIGURED_BRAIN_PROVIDER) {
+      return "Doolittle has no active model provider. Choose one in Settings.";
+    }
+    const modelType =
+      typeof pinFailure.modelType === "string" && pinFailure.modelType.trim()
+        ? pinFailure.modelType
+        : "text-generation";
+    return `The selected provider (${provider}:${model}) has no loaded ${modelType} handler in this runtime. Choose another provider in Settings or run \`${displayCommand("/doctor")}\` to repair the runtime.`;
+  }
+
   if (error instanceof ProviderTransportError) {
     return buildStructuredProviderFailureMessage(
       provider,
@@ -84,6 +97,26 @@ export function buildProviderFailureMessage(
   const compactDetail =
     detail.length > 220 ? `${detail.slice(0, 217)}...` : detail;
   return `${buildProviderNoResponseMessage(provider, model)} Last error: ${compactDetail}`;
+}
+
+function readModelProviderPinFailure(
+  error: unknown,
+  depth = 0,
+): { provider?: unknown; modelType?: unknown } | undefined {
+  if (!error || typeof error !== "object" || depth > 6) return undefined;
+  const candidate = error as {
+    code?: unknown;
+    context?: unknown;
+    cause?: unknown;
+  };
+  if (candidate.code === "MODEL_PROVIDER_PIN_UNAVAILABLE") {
+    const context =
+      candidate.context && typeof candidate.context === "object"
+        ? (candidate.context as { provider?: unknown; modelType?: unknown })
+        : {};
+    return { provider: context.provider, modelType: context.modelType };
+  }
+  return readModelProviderPinFailure(candidate.cause, depth + 1);
 }
 
 function readErrorStatus(error: unknown): number | undefined {

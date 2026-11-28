@@ -7,6 +7,7 @@ import {
   getLinkedClaudeCodeCredentials,
 } from "../native/account-auth";
 import { getOfficialAccountStoragePolicy } from "../native/account-auth/store";
+import { brainProviderPinForRoute } from "./brain-provider";
 import { resolveCloudApiBaseUrl } from "./cloud-url";
 import { normalizeElizaCloudBaseUrl } from "./messages";
 
@@ -110,6 +111,22 @@ export function syncProviderSettings(
   }
 }
 
+function withBrainProviderPin(
+  context: ProviderRuntimeSettingsContext,
+  runtimeSettings: Map<string, ProviderRuntimeSettingValue>,
+  provider: string,
+): Map<string, ProviderRuntimeSettingValue> {
+  runtimeSettings.set(
+    "ELIZA_BRAIN_PROVIDER",
+    brainProviderPinForRoute({
+      provider,
+      anthropicAuthMode: runtimeSettings.get("ANTHROPIC_AUTH_MODE"),
+      offlineBootstrapMode: context.config.offlineBootstrapMode,
+    }),
+  );
+  return runtimeSettings;
+}
+
 /**
  * Produces the runtime settings a provider adapter needs for one route.
  * Callers that persist a route write these values to the runtime; model turns
@@ -161,7 +178,7 @@ export function buildProviderRuntimeSettings(
       "ELIZAOS_CLOUD_BASE_URL",
       normalizeElizaCloudBaseUrl(baseUrl),
     );
-    return runtimeSettings;
+    return withBrainProviderPin(context, runtimeSettings, provider);
   }
 
   if (provider === "anthropic" || provider === "claude-code") {
@@ -192,11 +209,11 @@ export function buildProviderRuntimeSettings(
             ? "claude-cli"
             : "oauth",
     );
-    return runtimeSettings;
+    return withBrainProviderPin(context, runtimeSettings, provider);
   }
 
   if (provider === "devin") {
-    return runtimeSettings;
+    return withBrainProviderPin(context, runtimeSettings, provider);
   }
 
   if (provider === "ollama") {
@@ -221,7 +238,7 @@ export function buildProviderRuntimeSettings(
     if (baseUrl.trim()) {
       runtimeSettings.set("OLLAMA_API_ENDPOINT", baseUrl);
     }
-    return runtimeSettings;
+    return withBrainProviderPin(context, runtimeSettings, provider);
   }
 
   if (provider === "codex") {
@@ -230,11 +247,11 @@ export function buildProviderRuntimeSettings(
       "CODEX_BASE_URL",
       "https://chatgpt.com/backend-api/codex",
     );
-    return runtimeSettings;
+    return withBrainProviderPin(context, runtimeSettings, provider);
   }
 
   runtimeSettings.set("OPENAI_SMALL_MODEL", model);
   runtimeSettings.set("OPENAI_LARGE_MODEL", model);
   runtimeSettings.set("OPENAI_BASE_URL", baseUrl);
-  return runtimeSettings;
+  return withBrainProviderPin(context, runtimeSettings, provider);
 }
