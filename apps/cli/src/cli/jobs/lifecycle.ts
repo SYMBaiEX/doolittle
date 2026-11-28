@@ -337,9 +337,21 @@ export async function launchCliBackgroundJob(params: {
         spawned = true;
         ready();
       });
-      stdin.once("error", reject);
+      // An EPIPE on stdin means the child is already gone — not a
+      // diagnostic in itself. Treat the prompt as moot and let the
+      // exit + stderr path report what actually happened.
+      const stdinGone = (error?: Error | null) =>
+        (error as NodeJS.ErrnoException | null | undefined)?.code === "EPIPE";
+      stdin.once("error", (error) => {
+        if (stdinGone(error)) {
+          delivered = true;
+          ready();
+        } else {
+          reject(error);
+        }
+      });
       stdin.end(params.prompt, (error?: Error | null) => {
-        if (error) reject(error);
+        if (error && !stdinGone(error)) reject(error);
         else {
           delivered = true;
           ready();
