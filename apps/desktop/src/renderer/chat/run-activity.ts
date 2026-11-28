@@ -299,6 +299,117 @@ function continuousActivityLabel(label: string): string {
   return continuousActivityLabels[label] ?? label;
 }
 
+/**
+ * Compact badges need about a second to notice and read. 1.2s sits inside the
+ * common 0.8–1.5s perceptibility window without crowding out newer states.
+ * The dwell is measured from the observed tool start: long-running tools have
+ * already been visible long enough, while sub-second tools finish as truthful
+ * completion echoes instead of remaining falsely labelled as running.
+ */
+export const LIVE_TOOL_ACTIVITY_MIN_VISIBLE_MS = 1_200;
+
+const completedActivityLabels: Record<string, string> = {
+  "Agent action": "Agent action completed",
+  "Checking repository": "Repository checked",
+  "Creating folder": "Folder created",
+  "Delegating work": "Work delegated",
+  "Editing file": "File edited",
+  "Fetching resource": "Resource fetched",
+  "Generating media": "Media generated",
+  "Inspecting workspace": "Workspace inspected",
+  "Moving file": "File moved",
+  "Reading file": "File read",
+  "Removing file": "File removed",
+  "Running command": "Command completed",
+  "Searching files": "Files searched",
+  "Shell command": "Shell command completed",
+  "Worker step": "Worker step completed",
+  "Working on code": "Code work completed",
+  "Writing file": "File written",
+};
+
+function completedActivityLabel(label: string): string {
+  return completedActivityLabels[label] ?? `${label} completed`;
+}
+
+function runTimeMs(value: string): number | undefined {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function isCompletedToolActivity(item: RunActivityItem): boolean {
+  return (
+    item.status === "complete" &&
+    (item.update.type === "action-completed" ||
+      item.update.type === "action-progress")
+  );
+}
+
+/** Prefer event timing, which is the duration the composer could actually show. */
+function observedToolDurationMs(
+  receipt: RunReceipt,
+  item: RunActivityItem,
+  completedAtMs: number,
+): number | undefined {
+  const activityId = item.activity?.id;
+  if (activityId) {
+    let startedAtMs: number | undefined;
+    for (const event of receipt.events) {
+      const phase = event.activity?.phase;
+      if (
+        event.activity?.id !== activityId ||
+        (phase !== "queued" && phase !== "running")
+      )
+        continue;
+      const eventAtMs = runTimeMs(event.run.updatedAt);
+      if (eventAtMs === undefined || eventAtMs > completedAtMs) continue;
+      startedAtMs =
+        startedAtMs === undefined
+          ? eventAtMs
+          : Math.min(startedAtMs, eventAtMs);
+    }
+    if (startedAtMs !== undefined)
+      return Math.max(0, completedAtMs - startedAtMs);
+  }
+  return item.durationMs !== undefined && Number.isFinite(item.durationMs)
+    ? Math.max(0, item.durationMs)
+    : undefined;
+}
+
+function recentlyCompletedToolActivity(
+  receipt: RunReceipt,
+  items: RunActivityItem[],
+  now: number,
+):
+  | {
+      item: RunActivityItem;
+      holdUntilMs: number;
+    }
+  | undefined {
+  let recent: { item: RunActivityItem; completedAtMs: number } | undefined;
+  for (const item of items) {
+    if (!isCompletedToolActivity(item)) continue;
+    const completedAtMs = runTimeMs(item.update.run.updatedAt);
+    if (completedAtMs === undefined) continue;
+    if (!recent || completedAtMs >= recent.completedAtMs)
+      recent = { item, completedAtMs };
+  }
+  if (!recent) return undefined;
+  const durationMs = observedToolDurationMs(
+    receipt,
+    recent.item,
+    recent.completedAtMs,
+  );
+  if (
+    durationMs === undefined ||
+    durationMs >= LIVE_TOOL_ACTIVITY_MIN_VISIBLE_MS
+  )
+    return undefined;
+  const holdUntilMs =
+    recent.completedAtMs - durationMs + LIVE_TOOL_ACTIVITY_MIN_VISIBLE_MS;
+  return now < holdUntilMs ? { ...recent, holdUntilMs } : undefined;
+}
+
 export interface RunInactivityEvidence {
   elapsedMs: number;
   label: string;
@@ -310,6 +421,8 @@ export interface LiveRunActivity {
   /** Safe target recorded with the activity, such as a file name or redacted command preview. */
   detail: string;
   elapsedMs?: number;
+  /** Epoch time when a truthful completion echo may leave the live badge. */
+  holdUntilMs?: number;
   /** Backend-observed inactivity degradation, when present on the latest receipt. */
   degraded?: RunInactivityEvidence;
 }
@@ -341,7 +454,8 @@ export function liveRunActivity(
       degraded,
     };
   }
-  const activeStep = runActivityItems(receipt)
+  const activityItems = runActivityItems(receipt);
+  const activeStep = activityItems
     .filter((item) => item.status === "running" || item.status === "queued")
     .at(-1);
   if (activeStep) {
@@ -355,6 +469,19 @@ export function liveRunActivity(
   const activeAction = toolActionLabel(run.activeAction ?? "");
   if (activeAction) {
     return { ...base, label: continuousActivityLabel(activeAction) };
+  }
+  const recentlyCompleted = recentlyCompletedToolActivity(
+    receipt,
+    activityItems,
+    now,
+  );
+  if (recentlyCompleted) {
+    return {
+      ...base,
+      label: completedActivityLabel(recentlyCompleted.item.label),
+      detail: recentlyCompleted.item.detail,
+      holdUntilMs: recentlyCompleted.holdUntilMs,
+    };
   }
   if (run.status === "thinking") return { ...base, label: "Thinking" };
   if (run.status === "waiting") {

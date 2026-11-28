@@ -360,6 +360,114 @@ it("narrates live run activity from receipt events without fabricating details",
   }
 });
 
+it("keeps a fast completed tool visible as completed until its dwell expires", () => {
+  vi.useFakeTimers();
+  const baseMs = Date.parse("2026-11-20T00:00:00Z");
+  vi.setSystemTime(baseMs + 150);
+  const view = composer();
+  const harnessApi: ReceiptHarnessApi = {};
+  const iso = (offsetMs: number) => new Date(baseMs + offsetMs).toISOString();
+  const startedAt = iso(0);
+  const update = (
+    type: DesktopRunUpdate["type"],
+    runFields: Partial<DesktopRunUpdate["run"]>,
+    activity?: DesktopRunUpdate["activity"],
+  ): DesktopRunUpdate => ({
+    type,
+    sessionId: "chat-1",
+    ...(activity ? { activity } : {}),
+    run: {
+      runId: "run-1",
+      sessionId: "chat-1",
+      roomId: "chat-1",
+      source: "desktop",
+      message: "",
+      runDepth: "standard",
+      configuredMaxIterations: 4,
+      observedActionCount: 0,
+      progressMode: "all",
+      status: "thinking",
+      localMutations: [],
+      pendingApprovals: 0,
+      startedAt,
+      updatedAt: iso(150),
+      ...runFields,
+    },
+  });
+  try {
+    view.renderElement(
+      <ChatWorkspaceProvider>
+        <LiveReceiptHarness
+          composerProps={{ ...view.defaults, activeRequest: "run-1" }}
+          harnessApi={harnessApi}
+        />
+      </ChatWorkspaceProvider>,
+    );
+    if (!harnessApi.write) throw new Error("Receipt harness did not mount.");
+    const activityId = "native:fast-shell";
+    const started = update(
+      "action-started",
+      {
+        status: "acting",
+        activeAction: "TERMINAL_SHELL",
+        lastAction: "TERMINAL_SHELL",
+        observedActionCount: 1,
+        updatedAt: iso(0),
+      },
+      {
+        id: activityId,
+        action: "TERMINAL_SHELL",
+        phase: "running",
+        command: "nub run test:scope",
+      },
+    );
+    const completed = update(
+      "action-completed",
+      {
+        status: "waiting",
+        activeAction: undefined,
+        lastAction: "TERMINAL_SHELL",
+        observedActionCount: 1,
+        updatedAt: iso(100),
+      },
+      {
+        id: activityId,
+        action: "TERMINAL_SHELL",
+        phase: "completed",
+      },
+    );
+    const thinking = update("thinking", {
+      status: "thinking",
+      observedActionCount: 1,
+      updatedAt: iso(150),
+    });
+    act(() =>
+      harnessApi.write?.({
+        "run-1": {
+          latest: thinking,
+          events: [started, completed, thinking],
+        },
+      }),
+    );
+    const label = () =>
+      view.query<HTMLElement>(".chat-status-badge")?.textContent;
+    const detail = () =>
+      view.query<HTMLElement>(".chat-live-activity-detail")?.textContent;
+    expect(label()).toBe("Shell command completed");
+    expect(detail()).toBe("nub run test:scope");
+
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(label()).toBe("Shell command completed");
+
+    act(() => vi.advanceTimersByTime(100));
+    expect(label()).toBe("Thinking");
+    expect(detail()).toBeUndefined();
+  } finally {
+    view.dispose();
+    vi.useRealTimers();
+  }
+});
+
 it("surfaces backend run degradation as quiet inactivity and clears it with activity", () => {
   const view = composer();
   const harnessApi: ReceiptHarnessApi = {};
