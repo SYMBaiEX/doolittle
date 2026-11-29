@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { CommandResult } from "@doolittle/contracts";
-import type { RunToolActivity } from "@doolittle/contracts/run";
+import type {
+  RunToolActivity,
+  RunToolActivitySource,
+} from "@doolittle/contracts/run";
 import type { ActionResult } from "@elizaos/core";
 import { isSensitiveKeyName, redactWithSecrets } from "@elizaos/core/protocol";
 import { isRecord } from "../utils/records";
@@ -143,6 +146,147 @@ function failureSummary(result: ActionResult | undefined): string | undefined {
     : `${cleaned.slice(0, MAX_SUMMARY - 1).trimEnd()}…`;
 }
 
+const MAX_SEARCH_SOURCES = 8;
+const MAX_SOURCE_URL = 2_048;
+const MAX_SOURCE_TITLE = 180;
+const MAX_SOURCE_EXCERPT = 480;
+const MAX_SOURCE_DATE = 80;
+
+function parseJsonRecord(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value !== "string") {
+    return isRecord(value) ? value : undefined;
+  }
+  const trimmed = value.trim();
+  if (!trimmed.startsWith("{")) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return isRecord(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function boundedSourceText(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const redacted = redactSensitiveText(value);
+  if (!redacted) return undefined;
+  const cleaned = sanitizeSingleLineTerminalText(redacted);
+  if (!cleaned) return undefined;
+  return cleaned.length <= limit
+    ? cleaned
+    : `${cleaned.slice(0, limit - 1).trimEnd()}…`;
+}
+
+function publicHttpUrl(value: unknown): string | undefined {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.trim().length > MAX_SOURCE_URL
+  )
+    return undefined;
+  try {
+    const url = new URL(value.trim());
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname &&
+      !url.username &&
+      !url.password
+      ? url.toString()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function sourceExcerpt(record: Record<string, unknown>): string | undefined {
+  if (Array.isArray(record.excerpts)) {
+    const excerpt = record.excerpts.find(
+      (value): value is string => typeof value === "string" && Boolean(value),
+    );
+    const cleaned = boundedSourceText(excerpt, MAX_SOURCE_EXCERPT);
+    if (cleaned) return cleaned;
+  }
+  for (const key of ["excerpt", "snippet", "description"] as const) {
+    const cleaned = boundedSourceText(record[key], MAX_SOURCE_EXCERPT);
+    if (cleaned) return cleaned;
+  }
+  return undefined;
+}
+
+function sourcePublishDate(
+  record: Record<string, unknown>,
+): string | undefined {
+  for (const key of [
+    "publish_date",
+    "publishDate",
+    "published_at",
+    "publishedAt",
+  ] as const) {
+    const cleaned = boundedSourceText(record[key], MAX_SOURCE_DATE);
+    if (cleaned) return cleaned;
+  }
+  return undefined;
+}
+
+function searchPayloadCandidates(result: ActionResult): unknown[] {
+  const data = isRecord(result.data) ? result.data : undefined;
+  return [
+    result.text,
+    data?.value,
+    data?.text,
+    data?.content,
+    data?.result,
+    data,
+  ];
+}
+
+/**
+ * Project only public result metadata explicitly returned by WEB_SEARCH. Raw
+ * provider payloads, article bodies, queries, and diagnostic text stay out of
+ * the durable activity receipt. The result order is search rank, never a claim
+ * mapping into assistant prose.
+ */
+function projectWebSearchSources(
+  action: string,
+  result: ActionResult | undefined,
+): RunToolActivitySource[] {
+  if (
+    !result ||
+    result.success === false ||
+    result.transcriptVisibility === "internal" ||
+    action.toUpperCase().replace(/[\s-]+/gu, "_") !== "WEB_SEARCH"
+  )
+    return [];
+
+  for (const candidate of searchPayloadCandidates(result)) {
+    const payload = parseJsonRecord(candidate);
+    const results = Array.isArray(payload?.results) ? payload.results : null;
+    if (!results) continue;
+
+    const seen = new Set<string>();
+    const sources: RunToolActivitySource[] = [];
+    for (const value of results) {
+      if (!isRecord(value)) continue;
+      const url = publicHttpUrl(value.url);
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      const title =
+        boundedSourceText(value.title, MAX_SOURCE_TITLE) ??
+        new URL(url).hostname;
+      const excerpt = sourceExcerpt(value);
+      const publishDate = sourcePublishDate(value);
+      sources.push({
+        title,
+        url,
+        ...(excerpt ? { excerpt } : {}),
+        ...(publishDate ? { publishDate } : {}),
+      });
+      if (sources.length >= MAX_SEARCH_SOURCES) break;
+    }
+    return sources;
+  }
+  return [];
+}
+
 export function projectActionActivity(
   action: string,
   result: ActionResult | undefined,
@@ -196,7 +340,13 @@ export function projectActionActivity(
       ...(summary && { summary }),
     };
   }
-  return { action, phase, ...(summary && { summary }) };
+  const sources = projectWebSearchSources(action, result);
+  return {
+    action,
+    phase,
+    ...(summary && { summary }),
+    ...(sources.length ? { sources } : {}),
+  };
 }
 
 const WORKER_TOOL_TITLES = {

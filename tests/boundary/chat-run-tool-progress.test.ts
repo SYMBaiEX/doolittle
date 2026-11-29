@@ -176,6 +176,83 @@ it("does not project user-facing text contradicted by an internal transcript mar
   expect(activity.summary).toBeUndefined();
 });
 
+it("projects bounded public web-search sources without raw provider payload", () => {
+  const secret = "web-source-fixture-secret";
+  process.env.DOOLITTLE_TEST_SOURCE_SECRET = secret;
+  try {
+    const payload = JSON.stringify({
+      results: [
+        {
+          title: `Doolittle docs ${secret}`,
+          url: "https://example.com/docs?utm_source=search",
+          excerpts: [`Documentation excerpt ${secret}.\nSecond line`],
+          publish_date: "2026-11-01",
+          rawContent: "private full article body",
+        },
+        {
+          title: "Credentialed URL",
+          url: "https://token@example.com/private",
+        },
+        {
+          title: "Duplicate",
+          url: "https://example.com/docs?utm_source=search",
+        },
+        {
+          title: "Browser result",
+          url: "https://browser.example/path",
+          description: "Browser snippet",
+        },
+      ],
+    });
+
+    const activity = projectActionActivity("WEB_SEARCH", {
+      success: true,
+      text: payload,
+      data: {
+        actionName: "WEB_SEARCH",
+        query: "private search query",
+        value: payload,
+      },
+    });
+
+    expect(activity).toEqual({
+      action: "WEB_SEARCH",
+      phase: "completed",
+      sources: [
+        {
+          title: "Doolittle docs [REDACTED:DOOLITTLE_TEST_SOURCE_SECRET]",
+          url: "https://example.com/docs?utm_source=search",
+          excerpt:
+            "Documentation excerpt [REDACTED:DOOLITTLE_TEST_SOURCE_SECRET]. Second line",
+          publishDate: "2026-11-01",
+        },
+        {
+          title: "Browser result",
+          url: "https://browser.example/path",
+          excerpt: "Browser snippet",
+        },
+      ],
+    });
+    expect(JSON.stringify(activity)).not.toContain(secret);
+    expect(JSON.stringify(activity)).not.toContain("private search query");
+    expect(JSON.stringify(activity)).not.toContain("private full article body");
+
+    expect(
+      projectActionActivity("WEB_SEARCH", {
+        success: true,
+        transcriptVisibility: "internal",
+        text: payload,
+      }).sources,
+    ).toBeUndefined();
+    expect(
+      projectActionActivity("READ_FILE", { success: true, text: payload })
+        .sources,
+    ).toBeUndefined();
+  } finally {
+    delete process.env.DOOLITTLE_TEST_SOURCE_SECRET;
+  }
+});
+
 it("replays the default shell outcome and safe test counts without stdout or stderr", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "doolittle-tool-journal-"));
   let runs = new RunControllerService(dataDir);

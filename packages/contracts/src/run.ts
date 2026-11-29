@@ -192,6 +192,18 @@ export function isTransientRunUpdate(type: unknown): boolean {
   return type === "heartbeat" || type === "stream";
 }
 
+/**
+ * Bounded public web-source metadata admitted from a search result. Ordering is
+ * result rank within one tool invocation only; it is not claim-level citation
+ * correlation for the assistant prose.
+ */
+export interface RunToolActivitySource {
+  title: string;
+  url: string;
+  excerpt?: string;
+  publishDate?: string;
+}
+
 /** Client-visible facts from a tool lifecycle event, never raw provider data. */
 export interface RunToolActivity {
   id?: string;
@@ -207,6 +219,8 @@ export interface RunToolActivity {
   paths?: string[];
   summary?: string;
   output?: string;
+  /** Public sources projected from explicit web-search evidence, when present. */
+  sources?: RunToolActivitySource[];
   exitCode?: number | null;
   durationMs?: number;
 }
