@@ -341,6 +341,64 @@ button.chat-activity-row:hover strong {
   color: var(--muted);
 }
 
+.chat-output-blocks {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.chat-output-code {
+  min-width: 0;
+}
+
+.chat-output-code .message-code {
+  margin-block: 4px 0;
+}
+
+.chat-activity-json {
+  min-width: 0;
+}
+
+.chat-activity-json > summary {
+  width: fit-content;
+  padding-block: 2px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: var(--activity-text-size);
+}
+
+.chat-activity-json > summary:hover {
+  color: var(--text);
+}
+
+.chat-activity-json > summary:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: 1px;
+}
+
+.chat-output-artifact {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--surface-soft);
+  color: var(--text-soft);
+  font-size: var(--activity-text-size);
+}
+
+.chat-output-artifact-name {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chat-output-artifact-metadata {
+  color: var(--muted);
+}
+
 .chat-activity-more {
   min-width: 0;
   font-size: var(--activity-text-size);

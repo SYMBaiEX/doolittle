@@ -59,6 +59,19 @@ function lookup(record: Record<string, string>, key: string) {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
+export function messageCodeLanguage(fenceLanguage: string): {
+  label: string;
+  language: string;
+} {
+  const language =
+    lookup(LANGUAGE_ALIASES, fenceLanguage.toLowerCase()) ??
+    fenceLanguage.toLowerCase();
+  return {
+    label: lookup(LANGUAGE_LABELS, language) ?? fenceLanguage.slice(0, 36),
+    language,
+  };
+}
+
 type MarkdownCodeProps = ComponentProps<typeof defaultComponents.code> & {
   "data-block"?: string;
 };
@@ -78,10 +91,7 @@ export function MessageMarkdownCode(props: MarkdownCodeProps) {
   // spaces and blank lines instead of trimming the block before copying.
   const code = source.endsWith("\n") ? source.slice(0, -1) : source;
   const fenceLanguage = className?.match(/\blanguage-([^\s]+)/u)?.[1] ?? "text";
-  const language =
-    lookup(LANGUAGE_ALIASES, fenceLanguage.toLowerCase()) ??
-    fenceLanguage.toLowerCase();
-  const label = lookup(LANGUAGE_LABELS, language) ?? fenceLanguage.slice(0, 36);
+  const { label, language } = messageCodeLanguage(fenceLanguage);
   const metadata = node?.properties.metastring;
   const meta = typeof metadata === "string" ? metadata : "";
   const name = meta.match(
@@ -120,7 +130,7 @@ function patchLine(line: string) {
   if (line.startsWith("-")) return "removed";
 }
 
-function MessageCodeBlock({
+export function MessageCodeBlock({
   code,
   filename,
   label,

@@ -11,8 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
-import { ToolPayload } from "../components/ToolActivityGroup";
 import { toolActionLabel } from "../components/tool-activity-details";
+import { ToolPayload } from "../components/tool-payload";
 import { UiIcon } from "../components/UiIcon";
 import { displayTimestamp } from "../lib";
 import type { RunReceipt } from "./models";
@@ -155,6 +155,7 @@ function RunDetail({ item }: { item: RunActivityItem }) {
       {command ? (
         <ToolPayload
           copyLabel="Copy command"
+          format="console"
           kind="command"
           label="Command"
           text={command}
