@@ -1,11 +1,13 @@
 import { type ComponentProps, useState } from "react";
 import {
   defaultComponents,
+  defaultRehypePlugins,
   Streamdown,
   type StreamdownProps,
 } from "streamdown";
 import { MessageMarkdownCode } from "./MessageCodeBlock";
 import { safeHttpMessageUrl } from "./message-output";
+import { rehypeTaskCheckboxLabels } from "./rehype-task-checkbox-labels";
 import "./message-content.css";
 
 /**
@@ -71,6 +73,17 @@ const MARKDOWN_CONTROLS: StreamdownProps["controls"] = {
   code: false,
   table: { copy: true, download: false, fullscreen: false },
 };
+// Passing rehypePlugins replaces Streamdown's default list entirely, so the
+// stock raw/sanitize/harden chain is re-spread verbatim (the exported record
+// is keyed; Streamdown's own default prop is Object.values of it in the same
+// insertion order) and the task-checkbox labeling runs after it: the added
+// accessible name is plain extracted text and cannot reintroduce markup the
+// sanitizer removed. Module-level constant because Streamdown memoizes blocks
+// by plugin-list reference.
+const MARKDOWN_REHYPE_PLUGINS: StreamdownProps["rehypePlugins"] = [
+  ...Object.values(defaultRehypePlugins),
+  rehypeTaskCheckboxLabels,
+];
 const MARKDOWN_LINK_SAFETY = { enabled: true };
 
 export function MessageMarkdown({
@@ -94,6 +107,7 @@ export function MessageMarkdown({
       linkSafety={MARKDOWN_LINK_SAFETY}
       mode={pending ? "streaming" : "static"}
       normalizeHtmlIndentation
+      rehypePlugins={MARKDOWN_REHYPE_PLUGINS}
       urlTransform={safeMessageUrl}
     >
       {text}
