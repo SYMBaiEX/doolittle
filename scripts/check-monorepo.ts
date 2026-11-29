@@ -164,7 +164,7 @@ export function typeOnlyImportedModules(file: string, text: string): string[] {
   return [...modules];
 }
 
-function typesShadowPackage(name: string): string {
+export function typesShadowPackage(name: string): string {
   if (name.startsWith("@")) {
     const [scope, rest] = name.slice(1).split("/");
     return rest ? `@types/${scope}__${rest}` : `@types/${scope}`;

@@ -43,6 +43,21 @@ describe("install completeness audit", () => {
     expect(findInstallGaps(root)).toEqual([]);
   });
 
+  it("accepts type-only imports satisfied by a physical @types shadow", () => {
+    install("@types/hast");
+    write(
+      "apps/desktop/src/renderer/components/plugin.ts",
+      'import type { Nodes } from "hast";\nexport type { Nodes } from "hast";\n',
+    );
+    expect(findInstallGaps(root)).toEqual([]);
+    // Value imports of the same specifier still require the runtime package.
+    write(
+      "apps/desktop/src/renderer/components/runtime.ts",
+      'import { nodes } from "hast";\n',
+    );
+    expect(findInstallGaps(root).map((gap) => gap.name)).toEqual(["hast"]);
+  });
+
   it("reports imported packages missing from the install", () => {
     write(
       "packages/agent/src/runtime.ts",
