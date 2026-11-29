@@ -32,17 +32,14 @@ import {
   type BoundConversation,
 } from "./bot-conversation-ledger";
 import { BotKnowledgeBroker } from "./bot-knowledge-broker";
-import type { NamedWorkerAccess } from "./bot-process/host-bridge";
 import { createWorkerHostBridge } from "./bot-process/host-bridge";
 import {
-  assertClaudeSubscriptionAvailable,
-  codexAccountId,
-  type ProviderGrant,
   resolveBotProviderGrant,
   type SubscriptionStatusReader,
   type TokenResolver,
 } from "./bot-process/provider-connections";
 import { buildBotWorkerEnvironment } from "./bot-process/worker-environment";
+import { createWorkerProviderAccess } from "./bot-process/worker-provider-access";
 import {
   BotProjectAccessStore,
   permissionsFingerprint,
@@ -1095,7 +1092,17 @@ export class BotProcessRegistry {
           getRegistry: () => this,
           admission: this.admission,
           botId,
-          worker: this.workerAccess(definition, grant, generation),
+          worker: createWorkerProviderAccess({
+            definition,
+            grant,
+            generation,
+            getCurrentDefinition: () => this.catalog.get(definition.id),
+            getCurrentGeneration: () =>
+              this.activationGeneration.get(definition.id) ?? 0,
+            tokenResolver: this.tokenResolver,
+            subscriptionStatus: this.subscriptionStatus,
+            invokeClaudeCli: this.invokeClaudeCli,
+          }),
         }),
       },
     );
@@ -1266,86 +1273,5 @@ export class BotProcessRegistry {
     );
     if (this.get(botId).updatedAt !== definition.updatedAt)
       throw new Error("The automation bot's connection grant changed.");
-  }
-
-  private workerAccess(
-    definition: BotDefinition,
-    grant: ProviderGrant,
-    generation: number,
-  ): NamedWorkerAccess {
-    return {
-      allowMutation: definition.permissions.allowMutation,
-      assertCurrent: () => {
-        const current = this.catalog.get(definition.id);
-        if (
-          !current ||
-          current.archivedAt ||
-          current.updatedAt !== definition.updatedAt ||
-          (this.activationGeneration.get(definition.id) ?? 0) !== generation
-        )
-          throw new Error("The bot configuration changed. Reactivate it.");
-      },
-      handleProvider: async (request, signal, resolveWorkspace) => {
-        if (
-          request.operation === "codex.auth" &&
-          grant.kind === "native" &&
-          grant.provider === "openai-codex"
-        ) {
-          const token = await this.tokenResolver(
-            "openai-codex",
-            grant.accountId,
-          );
-          if (signal.aborted || !token)
-            throw new Error("The selected Codex account is unavailable.");
-          return { accessToken: token, accountId: codexAccountId(token) };
-        }
-        if (
-          request.operation === "claude.invoke" &&
-          grant.kind === "native" &&
-          grant.provider === "anthropic-subscription"
-        ) {
-          await assertClaudeSubscriptionAvailable(
-            grant.accountId,
-            this.subscriptionStatus,
-          );
-          if (signal.aborted) throw new Error("Host request was cancelled.");
-          const { invokeClaudeCodeCliPrint, resolveClaudeCliModel } =
-            await import("@doolittle/plugin-claude-code");
-          if (signal.aborted) throw new Error("Host request was cancelled.");
-          const payload = request.payload;
-          if (!payload || typeof payload !== "object" || Array.isArray(payload))
-            throw new Error("Invalid Claude request.");
-          const input = payload as Record<string, unknown>;
-          if (
-            typeof input.prompt !== "string" ||
-            input.prompt.length > 250_000 ||
-            typeof input.model !== "string" ||
-            input.model !== resolveClaudeCliModel(definition.model.model) ||
-            typeof input.sessionId !== "string" ||
-            (input.systemPrompt !== undefined &&
-              (typeof input.systemPrompt !== "string" ||
-                input.systemPrompt.length > 100_000)) ||
-            (input.effort !== undefined && typeof input.effort !== "string") ||
-            (input.jsonSchema !== undefined &&
-              (typeof input.jsonSchema !== "object" ||
-                input.jsonSchema === null ||
-                Array.isArray(input.jsonSchema)))
-          ) {
-            throw new Error("Invalid Claude request.");
-          }
-          const scope = await resolveWorkspace(input.sessionId);
-          return (this.invokeClaudeCli ?? invokeClaudeCodeCliPrint)({
-            prompt: input.prompt,
-            model: input.model,
-            systemPrompt: input.systemPrompt as string | undefined,
-            effort: input.effort as string | undefined,
-            jsonSchema: input.jsonSchema as Record<string, unknown> | undefined,
-            cwd: scope.workspacePath,
-            signal,
-          });
-        }
-        throw new Error("The bot is not approved for this host operation.");
-      },
-    };
   }
 }
