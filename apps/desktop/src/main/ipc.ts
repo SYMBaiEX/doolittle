@@ -3,7 +3,6 @@ import { rejectAtDeadline } from "@elizaos/core/protocol";
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent } from "electron";
 import type {
   ChatRequest,
-  DesktopUpdateState,
   EditorProjectContextRequest,
   EditorProjectContextResult,
   EditorProjectRevisionRequest,
@@ -44,10 +43,12 @@ import {
   validateAttachmentCleanupRequest,
   validateChatAttachmentCleanup,
   validateChatAttachmentIds,
-  validateProviderAuthProvider,
-  validateProviderAuthStartOptions,
   validateWorkspaceFileSaveRequest,
 } from "./ipc/ipc-validation";
+import {
+  registerDesktopControlIpcHandlers,
+  registerProviderAuthIpcHandlers,
+} from "./ipc/register-desktop-controls-ipc";
 import { registerTerminalIpcHandlers } from "./ipc/register-terminal-ipc";
 import { registerRepositoryIpcHandlers } from "./ipc/repository";
 import { parseRequestError, parseSuccessfulJson } from "./ipc/runtime-http";
@@ -369,45 +370,11 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
     },
   );
   if (desktopControls) {
-    const emitUpdateState = (state: DesktopUpdateState) => {
-      const mainWindow = getMainWindow();
-      if (mainWindow && !mainWindow.isDestroyed())
-        mainWindow.webContents.send(eventChannels.updateState, state);
-    };
-    const unsubscribeUpdates =
-      desktopControls.updates.subscribe(emitUpdateState);
-    registerHandler(
-      invokeChannels.desktopLifecycleState,
-      desktopControls.getLifecycleState,
-    );
-    registerHandler(
-      invokeChannels.desktopSetBackgroundMode,
-      (_event, enabled: unknown) => {
-        if (typeof enabled !== "boolean")
-          throw new Error("Background mode must be a boolean.");
-        return desktopControls.setKeepRunningInBackground(enabled);
-      },
-    );
-    registerHandler(
-      invokeChannels.updateGetState,
-      desktopControls.updates.getState,
-    );
-    registerHandler(invokeChannels.updateCheck, () =>
-      desktopControls.updates.check(),
-    );
-    registerHandler(invokeChannels.updateDownload, () =>
-      desktopControls.updates.download(),
-    );
-    registerHandler(invokeChannels.updateInstall, () =>
-      desktopControls.updates.install(),
-    );
-    const originalDispose = unsubscribeUpdates;
-    // Keep the unsubscribe reachable from the shared disposer below.
-    const existingDispose = disposeDesktopControls;
-    disposeDesktopControls = () => {
-      existingDispose?.();
-      originalDispose();
-    };
+    disposeDesktopControls = registerDesktopControlIpcHandlers({
+      desktopControls,
+      getMainWindow,
+      registerHandler,
+    });
   }
   registerHandler(invokeChannels.dialogPickFiles, pickFiles);
   registerHandler(invokeChannels.dialogPickProjectFiles, pickProjectFiles);
@@ -449,66 +416,7 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
     notifyBackground,
     trackSenderCleanup,
   });
-  registerHandler(
-    invokeChannels.providerAuthStart,
-    (
-      _event: IpcMainInvokeEvent,
-      unsafeProvider: unknown,
-      unsafeOptions: unknown,
-    ) => {
-      if (!desktopControls?.providerAuth) {
-        throw new Error("Provider sign in is unavailable in this build.");
-      }
-      return desktopControls.providerAuth.start(
-        validateProviderAuthProvider(unsafeProvider),
-        validateProviderAuthStartOptions(unsafeOptions),
-      );
-    },
-  );
-  registerHandler(
-    invokeChannels.providerAuthState,
-    (_event: IpcMainInvokeEvent, unsafeProvider: unknown) => {
-      if (!desktopControls?.providerAuth) {
-        throw new Error("Provider sign in is unavailable in this build.");
-      }
-      return desktopControls.providerAuth.getState(
-        validateProviderAuthProvider(unsafeProvider),
-      );
-    },
-  );
-  registerHandler(
-    invokeChannels.providerAuthSubmitCode,
-    (_event: IpcMainInvokeEvent, unsafeProvider: unknown) => {
-      if (!desktopControls?.providerAuth) {
-        throw new Error("Provider sign in is unavailable in this build.");
-      }
-      return desktopControls.providerAuth.submitCodeFromClipboard(
-        validateProviderAuthProvider(unsafeProvider),
-      );
-    },
-  );
-  registerHandler(
-    invokeChannels.providerAuthCancel,
-    (_event: IpcMainInvokeEvent, unsafeProvider: unknown) => {
-      if (!desktopControls?.providerAuth) {
-        throw new Error("Provider sign in is unavailable in this build.");
-      }
-      return desktopControls.providerAuth.cancel(
-        validateProviderAuthProvider(unsafeProvider),
-      );
-    },
-  );
-  registerHandler(
-    invokeChannels.providerAuthAcknowledge,
-    (_event: IpcMainInvokeEvent, unsafeProvider: unknown) => {
-      if (!desktopControls?.providerAuth) {
-        throw new Error("Provider sign in is unavailable in this build.");
-      }
-      return desktopControls.providerAuth.acknowledge(
-        validateProviderAuthProvider(unsafeProvider),
-      );
-    },
-  );
+  registerProviderAuthIpcHandlers({ desktopControls, registerHandler });
   registerHandler(
     invokeChannels.editorProjectContext,
     async (
