@@ -28,6 +28,14 @@ export interface AttachmentSelection {
   /** Opaque main-process lease for uncommitted standard attachment cleanup. */
   cleanupCapability?: string;
 }
+export interface ChatAttachmentImportFile {
+  name: string;
+  bytes: Uint8Array;
+}
+export interface ChatAttachmentImportRequest {
+  botId?: string;
+  files: ChatAttachmentImportFile[];
+}
 export interface AttachmentCleanupRequest {
   botId?: string;
   attachmentIds: string[];

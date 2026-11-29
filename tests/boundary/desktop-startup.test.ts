@@ -198,7 +198,7 @@ function desktopIpcFixture(
   bots?: BotProcessRegistry,
   options: Pick<
     RegisterIpcDependencies,
-    "admission" | "sensitiveActionDependencies"
+    "admission" | "importChatAttachments" | "sensitiveActionDependencies"
   > = {},
 ) {
   const workspace = {
@@ -229,6 +229,48 @@ function desktopIpcFixture(
   });
   return { dispose, handlers, sender };
 }
+
+it("validates and routes composer attachment imports through trusted desktop IPC", async () => {
+  const { runtime } = runtimeFixture();
+  const selection = {
+    canceled: false,
+    attachments: [
+      {
+        id: "attachment-1",
+        name: "notes.txt",
+        kind: "document" as const,
+        mimeType: "text/plain",
+        sizeBytes: 2,
+        sha256: "a".repeat(64),
+      },
+    ],
+    cleanupCapability: crypto.randomUUID(),
+  };
+  const importChatAttachments = vi.fn(() => selection);
+  const { dispose, handlers, sender } = desktopIpcFixture(runtime, undefined, {
+    importChatAttachments,
+  });
+  try {
+    const invoke = handlers.get(
+      desktopIpcChannels.invoke.chatImportAttachments,
+    );
+    if (!invoke) throw new Error("Attachment import handler is missing.");
+    const bytes = new Uint8Array([0x68, 0x69]);
+    expect(invoke(sender, { files: [{ name: "hi.txt", bytes }] })).toEqual(
+      selection,
+    );
+    expect(importChatAttachments).toHaveBeenCalledExactlyOnceWith({
+      botId: "default",
+      files: [{ name: "hi.txt", bytes }],
+    });
+    expect(() => invoke(sender, { files: [] })).toThrow(
+      /Select between 1 and 8 attachments/u,
+    );
+    expect(importChatAttachments).toHaveBeenCalledOnce();
+  } finally {
+    dispose();
+  }
+});
 
 it("dispatches an editor save with the approved chat origin and rechecks the workspace after the dialog", async () => {
   const { runtime, target } = runtimeFixture();
