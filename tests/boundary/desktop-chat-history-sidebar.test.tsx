@@ -37,6 +37,13 @@ function maybeSection(host: HTMLElement, title: string): HTMLElement | null {
   return host.querySelector<HTMLElement>(`section[aria-label="${title}"]`);
 }
 
+function isoDaysAgo(days: number): string {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() - days);
+  return date.toISOString();
+}
+
 function button(host: HTMLElement, title: string): HTMLButtonElement {
   const result = Array.from(host.querySelectorAll("button")).find(
     (element) =>
@@ -78,14 +85,16 @@ describe("desktop chat history sections", () => {
   });
 
   it("groups histories by pin, project affiliation, and age, and keeps disclosure state", () => {
-    const recentDate = new Date().toISOString();
+    const recentDate = isoDaysAgo(0);
     const sessions = [
       conversation("Project chat", {
         projectId: "project",
         endedAt: recentDate,
       }),
       conversation("Newer direct chat", { endedAt: recentDate }),
-      conversation("Older direct chat", { endedAt: "2001-01-01T00:00:00Z" }),
+      conversation("Yesterday direct chat", { endedAt: isoDaysAgo(1) }),
+      conversation("Rolling direct chat", { endedAt: isoDaysAgo(3) }),
+      conversation("Older direct chat", { endedAt: isoDaysAgo(10) }),
       conversation("Duplicate project chat", { sessionId: "Project chat" }),
       conversation("Pinned project chat", { projectId: "project" }),
       conversation("Known archived chat", { projectId: "archived" }),
@@ -129,12 +138,14 @@ describe("desktop chat history sections", () => {
       );
       expect(section(host, "Projects").textContent).toContain("Archived");
       expect(host.textContent).not.toContain("Duplicate project chat");
-      expect(section(host, "Recent").textContent).toContain(
-        "Newer direct chat",
+      expect(section(host, "Today").textContent).toContain("Newer direct chat");
+      expect(section(host, "Yesterday").textContent).toContain(
+        "Yesterday direct chat",
       );
-      expect(section(host, "General").textContent).toContain(
-        "Older direct chat",
+      expect(section(host, "Previous 7 days").textContent).toContain(
+        "Rolling direct chat",
       );
+      expect(section(host, "Older").textContent).toContain("Older direct chat");
 
       const current = button(host, "Project chat");
       expect(current.getAttribute("aria-current")).toBe("page");
@@ -148,14 +159,12 @@ describe("desktop chat history sections", () => {
       expect(section(host, "Projects").textContent).not.toContain(
         "Project chat",
       );
-      act(() => button(host, "General").click());
+      act(() => button(host, "Older").click());
       draw("reopened");
       expect(button(host, "Doolittle").getAttribute("aria-expanded")).toBe(
         "false",
       );
-      expect(button(host, "General").getAttribute("aria-expanded")).toBe(
-        "false",
-      );
+      expect(button(host, "Older").getAttribute("aria-expanded")).toBe("false");
       act(() => button(host, "Doolittle").click());
       expect(section(host, "Projects").textContent).toContain("Project chat");
     } finally {
@@ -188,18 +197,18 @@ describe("desktop chat history sections", () => {
         ),
       );
       const header = button(host, "Pin from header");
-      expect(section(host, "General").textContent).toContain("Saved group");
+      expect(section(host, "Undated").textContent).toContain("Saved group");
 
       act(() => header.click());
       expect(header.getAttribute("aria-pressed")).toBe("true");
       expect(section(host, "Pinned").textContent).toContain("Saved group");
-      expect(maybeSection(host, "General")).toBeNull();
+      expect(maybeSection(host, "Undated")).toBeNull();
       expect(loadConversationPins(localStorage)[sessionId]).toBe(true);
 
       act(() => header.click());
       expect(header.getAttribute("aria-pressed")).toBe("false");
       expect(maybeSection(host, "Pinned")).toBeNull();
-      expect(section(host, "General").textContent).toContain("Saved group");
+      expect(section(host, "Undated").textContent).toContain("Saved group");
       expect(loadConversationPins(localStorage)[sessionId]).toBeUndefined();
     } finally {
       act(() => renderer.unmount());
@@ -224,19 +233,112 @@ describe("desktop chat history sections", () => {
       draw([
         conversation("Recent chat", { endedAt: new Date().toISOString() }),
       ]);
-      expect(section(host, "Recent").textContent).toContain("Recent chat");
-      for (const title of ["Pinned", "Projects", "General"]) {
+      expect(section(host, "Today").textContent).toContain("Recent chat");
+      for (const title of ["Pinned", "Projects", "Yesterday", "Older"]) {
         expect(maybeSection(host, title)).toBeNull();
       }
       expect(host.querySelector(".chat-history-empty")).toBeNull();
 
       draw([]);
-      for (const title of ["Pinned", "Projects", "Recent", "General"]) {
+      for (const title of [
+        "Pinned",
+        "Projects",
+        "Today",
+        "Yesterday",
+        "Previous 7 days",
+        "Older",
+        "Undated",
+      ]) {
         expect(maybeSection(host, title)).toBeNull();
       }
       expect(host.querySelector(".chat-history-empty")?.textContent).toContain(
         "No conversations yet.",
       );
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+
+  it("maps legacy collapse preferences onto the replacement date groups", () => {
+    localStorage.setItem(
+      "doolittle.desktop.chat-history.collapsed.v1",
+      JSON.stringify(["recent", "general"]),
+    );
+    const renderer = createRoot(host);
+    try {
+      act(() =>
+        renderer.render(
+          <ChatHistorySidebar
+            filtered={false}
+            onOpenSession={vi.fn()}
+            projects={[]}
+            sessions={[
+              conversation("Rolling chat", { endedAt: isoDaysAgo(3) }),
+              conversation("Old chat", { endedAt: isoDaysAgo(10) }),
+            ]}
+            showingGroups={false}
+          />,
+        ),
+      );
+      expect(
+        button(host, "Previous 7 days").getAttribute("aria-expanded"),
+      ).toBe("false");
+      expect(button(host, "Older").getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
+
+  it("moves focus with list keys and expands disclosures with horizontal keys", () => {
+    const sessions = [
+      conversation("Alpha chat", { endedAt: isoDaysAgo(0) }),
+      conversation("Beta chat", { endedAt: isoDaysAgo(0) }),
+    ];
+    const renderer = createRoot(host);
+    const keydown = (target: HTMLButtonElement, key: string) =>
+      act(() =>
+        target.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      );
+    try {
+      act(() =>
+        renderer.render(
+          <ChatHistorySidebar
+            filtered={false}
+            onOpenSession={vi.fn()}
+            projects={[]}
+            sessions={sessions}
+            showingGroups={false}
+          />,
+        ),
+      );
+      const alpha = button(host, "Alpha chat");
+      const beta = button(host, "Beta chat");
+      act(() => alpha.focus());
+      expect(document.activeElement).toBe(alpha);
+      keydown(alpha, "ArrowDown");
+      expect(document.activeElement).toBe(beta);
+      keydown(beta, "ArrowUp");
+      expect(document.activeElement).toBe(alpha);
+      keydown(alpha, "End");
+      expect(document.activeElement).toBe(beta);
+
+      const today = button(host, "Today");
+      keydown(beta, "Home");
+      expect(document.activeElement).toBe(today);
+      keydown(today, "ArrowLeft");
+      expect(today.getAttribute("aria-expanded")).toBe("false");
+      expect(maybeSection(host, "Today")?.textContent).not.toContain(
+        "Alpha chat",
+      );
+      keydown(today, "ArrowRight");
+      expect(today.getAttribute("aria-expanded")).toBe("true");
+      expect(section(host, "Today").textContent).toContain("Alpha chat");
     } finally {
       act(() => renderer.unmount());
     }
