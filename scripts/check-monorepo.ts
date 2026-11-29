@@ -137,7 +137,9 @@ export function typeOnlyImportedModules(file: string, text: string): string[] {
       node.moduleSpecifier &&
       ts.isStringLiteral(node.moduleSpecifier)
     ) {
-      const clause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+      const clause = ts.isImportDeclaration(node)
+        ? node.importClause
+        : undefined;
       const exportTypeOnly =
         ts.isExportDeclaration(node) && node.isTypeOnly === true;
       const wholeTypeOnly = clause?.isTypeOnly === true || exportTypeOnly;
@@ -145,9 +147,7 @@ export function typeOnlyImportedModules(file: string, text: string): string[] {
         clause?.namedBindings &&
         ts.isNamedImports(clause.namedBindings) &&
         clause.namedBindings.elements.length > 0 &&
-        clause.namedBindings.elements.every(
-          (element) => element.isTypeOnly,
-        ) &&
+        clause.namedBindings.elements.every((element) => element.isTypeOnly) &&
         !clause.name;
       if (wholeTypeOnly || specifiersOnlyType)
         modules.add(node.moduleSpecifier.text);
