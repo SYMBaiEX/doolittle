@@ -6,6 +6,7 @@ import { requestWorkerHost } from "../../bootstrap/worker-host-rpc";
 import { requireConversationWorkspace } from "../../workspace-scope";
 import { refreshLinkedClaudeCodeCredentials } from "../account-auth";
 import { getClaudeCodeAccountStatus } from "../account-auth/claude-code";
+import { resolveDoolittleDirectApiCredential } from "../account-pool";
 import {
   loadOfficialCodexAccountAuth,
   refreshOfficialCodexAccountAuth,
@@ -231,7 +232,12 @@ async function loadOllamaProviders(config: EnvConfig): Promise<Plugin[]> {
 export async function ensureDoolittleDirectApiPlugins(
   runtime: Pick<IAgentRuntime, "plugins" | "registerPlugin">,
 ): Promise<void> {
-  if (!process.env.OPENAI_API_KEY?.trim()) return;
+  const resolution = await resolveDoolittleDirectApiCredential("openai-api");
+  const apiKey =
+    resolution.source === "none"
+      ? process.env.OPENAI_API_KEY?.trim()
+      : resolution.apiKey;
+  if (!apiKey) return;
   if (runtime.plugins.some((plugin) => plugin.name === "openai")) return;
   const { openaiPlugin } = await import("@elizaos/plugin-openai");
   await runtime.registerPlugin(normalizePlugin(openaiPlugin));
