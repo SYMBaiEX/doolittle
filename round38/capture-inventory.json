@@ -1,0 +1,1735 @@
+{
+  "captures": [
+    {
+      "name": "wide-dark-rich-collapsed",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-rich-collapsed.png",
+      "bytes": 123283,
+      "sha256": "1c3e5c9996618a3b",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "false"
+          }
+        ],
+        "outputBlocks": [],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-tools-error-first",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-tools-error-first.png",
+      "bytes": 143485,
+      "sha256": "ccc961b66c75b188",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "console",
+          "console"
+        ],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Shell command details",
+            "expanded": "true",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-output-console",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-output-console.png",
+      "bytes": 151455,
+      "sha256": "1ca700bc9a6d9cee",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "console",
+          "console"
+        ],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Hide Shell command details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-output-diff",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-output-diff.png",
+      "bytes": 146605,
+      "sha256": "44bdd119af81690d",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "diff"
+        ],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Hide Editing file details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-output-json",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-output-json.png",
+      "bytes": 126099,
+      "sha256": "9a8f17a825ab7f0a",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "json"
+        ],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Mcp inspect details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-output-markdown-sources",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-output-markdown-sources.png",
+      "bytes": 152617,
+      "sha256": "e8fb806f7e940a92",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "false"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-sources-tray-open",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-sources-tray-open.png",
+      "bytes": 157839,
+      "sha256": "e869cfcd9db88f64",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-markdown-gfm",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-markdown-gfm.png",
+      "bytes": 123351,
+      "sha256": "d44fabd987cc2529",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\n"
+      }
+    },
+    {
+      "name": "wide-dark-attachments-live",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-attachments-live.png",
+      "bytes": 168870,
+      "sha256": "0aa7cd2597e1cc79",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nWorking\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nAttachment preview audit: please acknowledge these two files\nAttachment preview audit: please acknowledge these two files opened\nYou\nNov 29, 4:45 PM\n\nAttachment preview audit: please acknowledge these two file"
+      }
+    },
+    {
+      "name": "wide-dark-attachments-settled",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-dark-attachments-settled.png",
+      "bytes": 164908,
+      "sha256": "249e6f545affb4d5",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nAttachment preview audit: please acknowledge these two files\nAttachment preview audit: please acknowledge these two files opened\nYou\nNov 29, 4:45 PM\n\nAttachment preview audit: please acknowledge these two fil"
+      }
+    },
+    {
+      "name": "wide-light-rich-collapsed",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-rich-collapsed.png",
+      "bytes": 124874,
+      "sha256": "a66789365105e4ba",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "false"
+          }
+        ],
+        "outputBlocks": [],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-tools-error-first",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-tools-error-first.png",
+      "bytes": 163674,
+      "sha256": "4bf27f6baa3f65b2",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-output-console",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-output-console.png",
+      "bytes": 157741,
+      "sha256": "d73381175984a23e",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "console",
+          "console"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Hide Shell command details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-output-diff",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-output-diff.png",
+      "bytes": 148710,
+      "sha256": "8ce2eb2a54de85d3",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "diff"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Hide Editing file details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-output-json",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-output-json.png",
+      "bytes": 127762,
+      "sha256": "31ce74d0d767e03a",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "json"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Mcp inspect details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Web search details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-output-markdown-sources",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-output-markdown-sources.png",
+      "bytes": 154657,
+      "sha256": "6730904e8fd22454",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-sources-tray-open",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-sources-tray-open.png",
+      "bytes": 159519,
+      "sha256": "7c5078eca14509cf",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-markdown-gfm",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-markdown-gfm.png",
+      "bytes": 125048,
+      "sha256": "1895d1ad23453e53",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy"
+      }
+    },
+    {
+      "name": "wide-light-attachments-live",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/wide-light-attachments-live.png",
+      "bytes": 168136,
+      "sha256": "e3aee39c37eb918a",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          1280,
+          900
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nAttachment preview audit: please acknowledge these two files\nAttachment preview audit: please acknowledge these two files opened\nYou\nNov 29, 4:45 PM\n\nAttachment preview audit: please acknowledge these two fil"
+      }
+    },
+    {
+      "name": "narrow-dark-tools-error-first",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/narrow-dark-tools-error-first.png",
+      "bytes": 101022,
+      "sha256": "06f12f811956482a",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          520,
+          860
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\nDoolittle\nNov 18, 10:01 AM\n\nI"
+      }
+    },
+    {
+      "name": "narrow-dark-sources-open",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/narrow-dark-sources-open.png",
+      "bytes": 96459,
+      "sha256": "30bccb8ef8a636ac",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          520,
+          860
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\nDoolittle\nNov 18, 10:01 AM\n\nI"
+      }
+    },
+    {
+      "name": "narrow-dark-attachments-live",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/narrow-dark-attachments-live.png",
+      "bytes": 107294,
+      "sha256": "ff04f16282e5b0cb",
+      "probe": {
+        "appearance": "dark",
+        "viewport": [
+          520,
+          860
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nAttachment preview audit: please acknowledge these two files opened\nYou\nNov 29, 4:45 PM\n\nAttachment preview audit: please acknowledge these two files.\n\ntopology-preview.svg\nImage · 978 B\nHide text preview\n# R"
+      }
+    },
+    {
+      "name": "narrow-light-tools-error-first",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/narrow-light-tools-error-first.png",
+      "bytes": 103295,
+      "sha256": "7e47492c50e6bbe7",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          520,
+          860
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nRound 38 — rich chat evidence opened\nYou\nNov 18, 10:00 AM\n\nPlease audit the enriched chat rendering with shell streams, a failure, a diff, JSON, markdown, and web evidence.\n\nCopy\nDoolittle\nNov 18, 10:01 AM\n\nI"
+      }
+    },
+    {
+      "name": "narrow-light-attachments-live",
+      "file": "/Users/symbiex/dev/symbaiex/doolittle-wt-r38-capture/round38-captures/narrow-light-attachments-live.png",
+      "bytes": 109422,
+      "sha256": "019d4f2b37241e4e",
+      "probe": {
+        "appearance": "light",
+        "viewport": [
+          520,
+          860
+        ],
+        "title": "Conversation — Doolittle",
+        "toolGroups": [
+          {
+            "status": "failed",
+            "expanded": "true"
+          }
+        ],
+        "outputBlocks": [
+          "markdown",
+          "sources"
+        ],
+        "sourceTray": [
+          "true"
+        ],
+        "attachments": [
+          "image",
+          "document"
+        ],
+        "images": [
+          {
+            "complete": true,
+            "natural": [
+              640,
+              420
+            ]
+          }
+        ],
+        "rows": [
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "failed"
+          },
+          {
+            "label": "Show Editing file details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Show Mcp inspect details",
+            "expanded": "false",
+            "status": "completed"
+          },
+          {
+            "label": "Hide Web search details",
+            "expanded": "true",
+            "status": "completed"
+          },
+          {
+            "label": "Show Shell command details",
+            "expanded": "false",
+            "status": "running"
+          }
+        ],
+        "text": "Skip to main content\nD\nDoolittle\nD\nDoolittle\nLead bot\nNew conversation\nAll projects\nProjects\n1\nCartographer — audit fixture\n4\nAudit — minimal exchange\nRound 38 — rich chat evidence\nAudit — markdown rendering gauntlet\nAudit — long scrollback archaeology\nRecent\n3\nAttachment preview audit: please acknowledge these two files\naudit-manual-cleanup · 2026-11-29 16:39\naudit-nightly-digest · 2026-11-29 16:39\nAll conversations\nWorkspace\nWork\nAutomations\nSettings\nWorkbench view\nAgent\nIDE\nDoolittle\nAttachment preview audit: please acknowledge these two files opened\nYou\nNov 29, 4:45 PM\n\nAttachment preview audit: please acknowledge these two files.\n\ntopology-preview.svg\nImage · 978 B\nHide text preview\n# R"
+      }
+    }
+  ],
+  "dom": {
+    "final": {
+      "appearance": "light",
+      "failedRowsPreexpanded": [
+        {
+          "status": "completed",
+          "expanded": "false",
+          "label": "Show Shell command details"
+        },
+        {
+          "status": "failed",
+          "expanded": "false",
+          "label": "Show Shell command details"
+        },
+        {
+          "status": "completed",
+          "expanded": "false",
+          "label": "Show Editing file details"
+        },
+        {
+          "status": "completed",
+          "expanded": "false",
+          "label": "Show Mcp inspect details"
+        },
+        {
+          "status": "completed",
+          "expanded": "true",
+          "label": "Hide Web search details"
+        },
+        {
+          "status": "running",
+          "expanded": "false",
+          "label": "Show Shell command details"
+        }
+      ],
+      "copyButtons": 10,
+      "hiddenDetails": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "sourceTrigger": "true",
+      "focusOutline": "rgb(33, 29, 25) none 3px"
+    }
+  },
+  "notes": [
+    "stop button clicked during attachment capture: true"
+  ]
+}
