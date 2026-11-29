@@ -1,15 +1,13 @@
-import { Button, ContextActionMenu } from "@doolittle/ui";
+import { ContextActionMenu } from "@doolittle/ui";
 import {
   Check,
   ChevronRight,
   Clock3,
-  Copy,
   LoaderCircle,
   TriangleAlert,
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { copyContextText } from "../context-menu-clipboard";
-import { MessageMarkdown } from "./message-markdown";
 import {
   formatToolPayload,
   type ToolActivity,
@@ -17,10 +15,9 @@ import {
   webSearchResults,
 } from "./message-output";
 import { type ToolDetails, toolActivityDetails } from "./tool-activity-details";
+import { ToolPayload } from "./tool-payload";
 import { UiIcon } from "./UiIcon";
 import "../chat/chat-activity.css";
-
-const MAX_DISPLAY_CHARACTERS = 40_000;
 
 const statusLabels: Record<ToolActivityStatus, string> = {
   completed: "Completed",
@@ -35,85 +32,6 @@ const statusIcons = {
   running: LoaderCircle,
   pending: Clock3,
 };
-
-export function ToolPayload({
-  label,
-  text,
-  copyLabel,
-  kind,
-  markdown = false,
-}: {
-  label: string;
-  text: string;
-  copyLabel: string;
-  kind?: "command" | "stderr" | "diff";
-  /** Set only for action output verified as authored markdown prose. */
-  markdown?: boolean;
-}) {
-  const clipped = text.length > MAX_DISPLAY_CHARACTERS;
-  const preview = clipped ? text.slice(0, MAX_DISPLAY_CHARACTERS) : text;
-  const diffLines = kind === "diff" ? preview.split("\n") : undefined;
-  return (
-    <section className="chat-activity-payload" data-kind={kind}>
-      <div className="chat-activity-payload-heading">
-        <span className="chat-activity-payload-label">{label}</span>
-        {clipped ? <small>Preview · 40,000 characters</small> : null}
-        <Button
-          className="chat-activity-copy"
-          onClick={() => void copyContextText(text)}
-          size="sm"
-          type="button"
-          variant="ghost"
-        >
-          <UiIcon icon={Copy} size="xs" />
-          {copyLabel}
-        </Button>
-      </div>
-      {markdown ? (
-        <section
-          aria-label={label}
-          className="chat-activity-prose-output"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: Output can exceed both axes and must be keyboard-scrollable.
-          tabIndex={0}
-        >
-          <MessageMarkdown text={preview} />
-        </section>
-      ) : (
-        <section
-          aria-label={label}
-          className="chat-activity-console"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: Output can exceed both axes and must be keyboard-scrollable.
-          tabIndex={0}
-        >
-          <pre>
-            <code>
-              {diffLines && diffLines.length <= 1_200
-                ? diffLines.map((line, index, lines) => (
-                    <span
-                      data-diff-line={
-                        /^(?:\+\+\+|---|diff |index |@@)/u.test(line)
-                          ? "header"
-                          : line.startsWith("+")
-                            ? "added"
-                            : line.startsWith("-")
-                              ? "removed"
-                              : undefined
-                      }
-                      // biome-ignore lint/suspicious/noArrayIndexKey: These are positional lines in a read-only payload.
-                      key={index}
-                    >
-                      {line}
-                      {index < lines.length - 1 ? "\n" : ""}
-                    </span>
-                  ))
-                : preview}
-            </code>
-          </pre>
-        </section>
-      )}
-    </section>
-  );
-}
 
 function WebSearchSources({ activity }: { activity: ToolActivity }) {
   const results = webSearchResults(activity.output);
@@ -176,6 +94,7 @@ function ToolActivityDetail({
       {command ? (
         <ToolPayload
           copyLabel="Copy command"
+          format="console"
           kind="command"
           label="Command"
           text={command}
@@ -184,6 +103,7 @@ function ToolActivityDetail({
       {stdout ? (
         <ToolPayload
           copyLabel="Copy output"
+          format="console"
           label="Standard output"
           text={stdout}
         />
@@ -191,6 +111,7 @@ function ToolActivityDetail({
       {stderr ? (
         <ToolPayload
           copyLabel={stdout ? "Copy error output" : "Copy output"}
+          format="console"
           kind="stderr"
           label="Standard error"
           text={stderr}
@@ -202,6 +123,7 @@ function ToolActivityDetail({
       {errorText ? (
         <ToolPayload
           copyLabel="Copy error"
+          format="console"
           kind="stderr"
           label="Error"
           text={errorText}
@@ -213,6 +135,7 @@ function ToolActivityDetail({
       {diff ? (
         <ToolPayload
           copyLabel="Copy diff"
+          format="diff"
           kind="diff"
           label="Diff"
           text={diff}

@@ -87,7 +87,6 @@ import type {
   ChatContextHandoff,
 } from "./chat-context-handoff";
 import { composeChatContextMessage } from "./chat-context-handoff";
-import { visibleAssistantText } from "./components/message-output";
 import { RouteControlDialog } from "./components/RouteControlDialog";
 import { UiIcon } from "./components/UiIcon";
 import { useModalFocusBoundary } from "./components/useModalFocusBoundary";
@@ -340,6 +339,7 @@ export function ChatSessionPanel({
     progress,
     publishProgress,
     runReceipts,
+    selectedPresentationMessages,
     runConnection,
     cancellingRequest,
     settleRequest,
@@ -1829,15 +1829,17 @@ export function ChatSessionPanel({
             }
             loading={loadingHistory === selectedId}
             messages={selectedMessages}
+            presentationMessages={selectedPresentationMessages}
             onBranch={(message, mode) => void branchMessage(message, mode)}
-            onCopy={(message) =>
-              void copyMessage(
+            onCopy={(message) => {
+              const presentation = selectedPresentationMessages.find(
+                (value) => value.id === message.id,
+              );
+              return void copyMessage(
                 message.id,
-                message.role === "assistant"
-                  ? visibleAssistantText(message.content)
-                  : message.content,
-              )
-            }
+                presentation?.legacyContent ?? message.content,
+              );
+            }}
             onRead={readMessage}
             onPromote={
               currentBotId && !readOnlyChat ? promoteMessage : undefined

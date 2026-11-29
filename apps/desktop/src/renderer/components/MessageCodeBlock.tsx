@@ -42,8 +42,11 @@ const LANGUAGE_LABELS: Record<string, string> = {
   javascript: "JavaScript",
   json: "JSON",
   jsx: "JSX",
+  latex: "LaTeX source",
   markdown: "Markdown",
+  math: "Math source",
   md: "Markdown",
+  mermaid: "Mermaid source",
   plaintext: "Text",
   python: "Python",
   rust: "Rust",
@@ -57,6 +60,19 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 function lookup(record: Record<string, string>, key: string) {
   return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+export function messageCodeLanguage(fenceLanguage: string): {
+  label: string;
+  language: string;
+} {
+  const language =
+    lookup(LANGUAGE_ALIASES, fenceLanguage.toLowerCase()) ??
+    fenceLanguage.toLowerCase();
+  return {
+    label: lookup(LANGUAGE_LABELS, language) ?? fenceLanguage.slice(0, 36),
+    language,
+  };
 }
 
 type MarkdownCodeProps = ComponentProps<typeof defaultComponents.code> & {
@@ -78,10 +94,7 @@ export function MessageMarkdownCode(props: MarkdownCodeProps) {
   // spaces and blank lines instead of trimming the block before copying.
   const code = source.endsWith("\n") ? source.slice(0, -1) : source;
   const fenceLanguage = className?.match(/\blanguage-([^\s]+)/u)?.[1] ?? "text";
-  const language =
-    lookup(LANGUAGE_ALIASES, fenceLanguage.toLowerCase()) ??
-    fenceLanguage.toLowerCase();
-  const label = lookup(LANGUAGE_LABELS, language) ?? fenceLanguage.slice(0, 36);
+  const { label, language } = messageCodeLanguage(fenceLanguage);
   const metadata = node?.properties.metastring;
   const meta = typeof metadata === "string" ? metadata : "";
   const name = meta.match(
@@ -120,7 +133,7 @@ function patchLine(line: string) {
   if (line.startsWith("-")) return "removed";
 }
 
-function MessageCodeBlock({
+export function MessageCodeBlock({
   code,
   filename,
   label,
@@ -240,10 +253,10 @@ function MessageCodeBlock({
             <WrapText aria-hidden="true" size={15} />
           </button>
           <button
-            aria-label="Copy code"
+            aria-label={incomplete ? "Copy partial code" : "Copy code"}
             disabled={!code}
             onClick={() => void copyContextText(code)}
-            title="Copy code"
+            title={incomplete ? "Copy partial code" : "Copy code"}
             type="button"
           >
             <Clipboard aria-hidden="true" size={14} />

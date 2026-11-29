@@ -7,6 +7,10 @@ import {
   ChatTranscript,
   type ChatTranscriptProps,
 } from "../../apps/desktop/src/renderer/chat/ChatTranscript";
+import {
+  createChatPresentationProjector,
+  presentChatMessages,
+} from "../../apps/desktop/src/renderer/chat/chat-presentation";
 import { getMessageActions } from "../../apps/desktop/src/renderer/chat/MessageActions";
 import type { DisplayMessage } from "../../apps/desktop/src/renderer/chat/models";
 import { ChatWorkspaceProvider } from "../../apps/desktop/src/renderer/session-workspace/chat-workspace-store";
@@ -65,6 +69,7 @@ it("opens the recent transcript first and preserves expanded history when a pane
     loading: false,
     historyError: "",
     messages,
+    presentationMessages: presentChatMessages(messages, {}),
     runReceipts: {},
     progress: "",
     endRef: createRef<HTMLDivElement>(),
@@ -85,7 +90,13 @@ it("opens the recent transcript first and preserves expanded history when a pane
     act(() => {
       root.render(
         <ChatWorkspaceProvider>
-          {present && <ChatTranscript {...props} messages={current} />}
+          {present && (
+            <ChatTranscript
+              {...props}
+              messages={current}
+              presentationMessages={presentChatMessages(current, {})}
+            />
+          )}
         </ChatWorkspaceProvider>,
       );
     });
@@ -178,7 +189,12 @@ it("retries the earlier page without replacing the current transcript or losing 
   try {
     act(() => {
       root.render(
-        <ChatTranscript {...props} hasEarlierMessages messages={[response]} />,
+        <ChatTranscript
+          {...props}
+          hasEarlierMessages
+          messages={[response]}
+          presentationMessages={presentChatMessages([response], {})}
+        />,
       );
     });
     const transcript = container.querySelector<HTMLElement>('[role="log"]');
@@ -218,6 +234,18 @@ it("retries the earlier page without replacing the current transcript or losing 
             },
             response,
           ]}
+          presentationMessages={presentChatMessages(
+            [
+              {
+                id: "earlier",
+                role: "user",
+                content: "An earlier prompt.",
+                createdAt: "2026-11-20T09:00:00Z",
+              },
+              response,
+            ],
+            {},
+          )}
         />,
       );
       completePage?.();
@@ -290,6 +318,7 @@ it("updates the streaming row while settled rows retain current actions", async 
     speakingMessageId: "",
     speechSupported: false,
   };
+  const project = createChatPresentationProjector();
   const render = (
     messages: DisplayMessage[],
     copy: (message: DisplayMessage) => void,
@@ -299,6 +328,7 @@ it("updates the streaming row while settled rows retain current actions", async 
         <ChatTranscript
           {...props}
           messages={messages}
+          presentationMessages={project(messages, {})}
           onBranch={() => {}}
           onCopy={(message) => copy(message)}
           onRead={() => {}}
@@ -434,6 +464,9 @@ it("streams active tool receipts into the pending transcript row", () => {
           loading={false}
           historyError=""
           messages={[pendingMessage]}
+          presentationMessages={presentChatMessages([pendingMessage], {
+            run: receipt,
+          })}
           runReceipts={{ run: receipt }}
           progress=""
           endRef={createRef<HTMLDivElement>()}
@@ -531,6 +564,9 @@ it("shows degraded receipt inactivity and clears it when meaningful activity res
           loading={false}
           historyError=""
           messages={[pendingMessage]}
+          presentationMessages={presentChatMessages([pendingMessage], {
+            run: receipt,
+          })}
           runReceipts={{ run: receipt }}
           progress=""
           endRef={createRef<HTMLDivElement>()}

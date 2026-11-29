@@ -564,6 +564,30 @@ it("shows structured exit metadata and copies the full selected output without f
   expect(writeText).toHaveBeenCalledExactlyOnceWith(stdout);
 });
 
+it("keeps JSON-shaped shell stream text in the console format", () => {
+  const stdout = '{"rows":[1,2,3]}';
+  const command: ToolActivity = {
+    id: "shell-json-stdout",
+    name: "TERMINAL_SHELL",
+    status: "completed",
+    input: { command: "print-json" },
+    output: {
+      data: {
+        stdout,
+        exitCode: 0,
+      },
+    },
+  };
+  act(() =>
+    root.render(<ToolActivityGroup pending={false} tools={[command]} />),
+  );
+  act(() => button("Tool activity").click());
+  act(() => button("Show Shell command details").click());
+  const output = host.querySelector('section[aria-label="Standard output"]');
+  expect(output?.querySelector("pre")?.textContent).toBe(stdout);
+  expect(output?.textContent).not.toContain("Formatted JSON");
+});
+
 it("recovers shell streams from an ActionResult text blob", async () => {
   const command: ToolActivity = {
     id: "shell-text",
@@ -772,7 +796,7 @@ it("never renders unsafe links inside markdown tool output", () => {
   expect(result?.textContent).toContain("injected");
 });
 
-it("keeps structured JSON search payloads preformatted and carries the sources list", () => {
+it("formats structured JSON search payloads and carries the sources list", async () => {
   const payload = JSON.stringify({
     results: [
       {
@@ -799,7 +823,12 @@ it("keeps structured JSON search payloads preformatted and carries the sources l
   act(() => button("Tool activity").click());
   act(() => button("Show Web search details").click());
   const result = host.querySelector('section[aria-label="Result"]');
-  expect(result?.querySelector("pre")?.textContent).toBe(payload);
+  expect(result?.querySelector("details")?.hasAttribute("open")).toBe(true);
+  expect(result?.querySelector("pre")?.textContent).toBe(
+    JSON.stringify(JSON.parse(payload), null, 2),
+  );
+  await act(async () => button("Copy result").click());
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(payload);
   const sources = host.querySelector('section[aria-label="Sources"]');
   expect(
     sources?.querySelector<HTMLAnchorElement>('a[href="https://example.com"]')
