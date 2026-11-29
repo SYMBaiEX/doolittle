@@ -17,7 +17,11 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, resolve } from "node:path";
-import { importedModules } from "./check-monorepo";
+import {
+  importedModules,
+  typeOnlyImportedModules,
+  typesShadowPackage,
+} from "./check-monorepo";
 
 const builtins = new Set(
   builtinModules.flatMap((name) => [name, `node:${name}`]),
@@ -87,11 +91,20 @@ export function findInstallGaps(root: string): InstallGap[] {
   ];
   for (const file of files) {
     const text = readFileSync(file, "utf8");
+    const typeOnlySpecifiers = typeOnlyImportedModules(file, text);
     for (const specifier of importedModules(file, text)) {
       if (specifier.startsWith(".") || builtins.has(specifier)) continue;
       if (/^(?:@\/|@plugins\/|@characters\/)/u.test(specifier)) continue;
       const name = packageName(specifier);
       if (physicallyReachable(file, name)) continue;
+      // Type-only imports are satisfied by a physically present @types
+      // shadow, matching TypeScript resolution — types-only packages like
+      // hast have no runtime artifact to install.
+      if (
+        typeOnlySpecifiers.includes(specifier) &&
+        physicallyReachable(file, typesShadowPackage(name))
+      )
+        continue;
       if (!gaps.has(name)) gaps.set(name, new Set());
       gaps.get(name)?.add(file);
     }

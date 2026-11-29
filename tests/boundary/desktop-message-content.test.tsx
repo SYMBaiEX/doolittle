@@ -145,6 +145,12 @@ describe("desktop source in chat", () => {
     expect(boxes).toHaveLength(2);
     expect(boxes.map((box) => box.checked)).toEqual([true, false]);
     expect(boxes.every((box) => box.disabled)).toBe(true);
+    // Task checkboxes are disabled inputs whose item text is a sibling rather
+    // than a label, so the renderer names each control from its item text.
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+      "finished",
+      "pending",
+    ]);
     expect(host.querySelector("del")?.textContent).toBe("removed");
     expect(
       Array.from(host.querySelectorAll('[data-streamdown="link"]')).some(
@@ -168,6 +174,24 @@ describe("desktop source in chat", () => {
     expect(host.querySelector("th")?.textContent).toBe("Feature");
     expect(host.querySelector("td")?.textContent).toBe("Tables");
     expect(host.querySelector('button[title="Copy table"]')).not.toBeNull();
+  });
+
+  it("names task checkboxes from inline item text without adopting nested items", () => {
+    const markdown = [
+      "- [ ] review the **diff** in `src/app.ts`",
+      "  - [ ] nested subtask",
+      "- [x] https://example.com linked task",
+    ].join("\n");
+    act(() => root.render(<MessageContent content={markdown} />));
+
+    const boxes = Array.from(
+      host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+    );
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+      "review the diff in src/app.ts",
+      "nested subtask",
+      "https://example.com linked task",
+    ]);
   });
 
   it("keeps unsafe links inert while allowing same-document references", () => {

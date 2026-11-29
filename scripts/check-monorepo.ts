@@ -128,6 +128,50 @@ export function importedModules(file: string, text: string): string[] {
   return [...modules];
 }
 
+export function typeOnlyImportedModules(file: string, text: string): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const modules = new Set<string>();
+  function visit(node: ts.Node) {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      const clause = ts.isImportDeclaration(node)
+        ? node.importClause
+        : undefined;
+      const exportTypeOnly =
+        ts.isExportDeclaration(node) && node.isTypeOnly === true;
+      const wholeTypeOnly = clause?.isTypeOnly === true || exportTypeOnly;
+      const specifiersOnlyType =
+        clause?.namedBindings &&
+        ts.isNamedImports(clause.namedBindings) &&
+        clause.namedBindings.elements.length > 0 &&
+        clause.namedBindings.elements.every((element) => element.isTypeOnly) &&
+        !clause.name;
+      if (wholeTypeOnly || specifiersOnlyType)
+        modules.add(node.moduleSpecifier.text);
+    }
+    if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteral(node.argument.literal)
+    )
+      modules.add(node.argument.literal.text);
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return [...modules];
+}
+
+export function typesShadowPackage(name: string): string {
+  if (name.startsWith("@")) {
+    const [scope, rest] = name.slice(1).split("/");
+    return rest ? `@types/${scope}__${rest}` : `@types/${scope}`;
+  }
+  return `@types/${name}`;
+}
+
 export function checkMonorepo(root: string): string[] {
   const workspaces = readWorkspaces(root);
   const byName = new Map(
@@ -229,6 +273,7 @@ export function checkMonorepo(root: string): string[] {
     const dependencies = workspaceDependencies(manifest);
     const label = relative(root, file);
     const text = readFileSync(file, "utf8");
+    const typeOnlySpecifiers = typeOnlyImportedModules(file, text);
     for (const specifier of importedModules(file, text)) {
       if (specifier.startsWith(".")) {
         const target = owner(resolve(dirname(file), specifier));
@@ -246,7 +291,12 @@ export function checkMonorepo(root: string): string[] {
         continue;
       }
       const name = packageName(specifier);
-      if (name !== manifest.name && !Object.hasOwn(dependencies, name))
+      const typeOnly = typeOnlySpecifiers.includes(specifier);
+      if (
+        name !== manifest.name &&
+        !Object.hasOwn(dependencies, name) &&
+        !(typeOnly && Object.hasOwn(dependencies, typesShadowPackage(name)))
+      )
         failures.push(`${label}: undeclared dependency ${name}.`);
       const target = byName.get(name);
       if (target && !exported(target.manifest, specifier))
