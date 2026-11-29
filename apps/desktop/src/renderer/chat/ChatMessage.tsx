@@ -14,6 +14,7 @@ import type {
   RunReceipt,
 } from "./models";
 import { RunReceiptView } from "./RunReceiptView";
+import { SourceTray } from "./SourceTray";
 import {
   deriveTurnActivitySummary,
   formatTurnActivitySummary,
@@ -22,6 +23,7 @@ import "./turn-activity-summary.css";
 
 export function ChatMessage({
   message,
+  botId,
   botName = "Doolittle",
   progress,
   receipt,
@@ -31,6 +33,7 @@ export function ChatMessage({
   onViewChanges,
 }: {
   message: ChatPresentationMessage;
+  botId?: string;
   botName?: string;
   progress?: string;
   receipt?: RunReceipt;
@@ -100,8 +103,12 @@ export function ChatMessage({
         : [],
     [assistant, receipt],
   );
+  const sourceReferences = assistant ? (message.sources ?? []) : [];
   const hasEvidence = Boolean(
-    showRunReceipt || visibleInvocations.length || walletReceipts.length,
+    sourceReferences.length ||
+      showRunReceipt ||
+      visibleInvocations.length ||
+      walletReceipts.length,
   );
   const turnActivityLabel = useMemo(() => {
     const summary = deriveTurnActivitySummary(receipt);
@@ -117,6 +124,9 @@ export function ChatMessage({
       // Run chrome, normalized invocation evidence, and domain cards all belong
       // after answer text and before diagnostics in the round-34 shell order.
       <Fragment key="evidence">
+        {sourceReferences.length ? (
+          <SourceTray sources={sourceReferences} />
+        ) : null}
         {receipt && showRunReceipt ? (
           <RunReceiptView
             botName={botName}
@@ -207,6 +217,7 @@ export function ChatMessage({
           renderedParts.push(
             <MessageAttachmentList
               attachments={attachmentParts.map((value) => value.attachment)}
+              botId={botId}
               key="attachments"
             />,
           );
@@ -265,7 +276,10 @@ export function ChatMessage({
         {!attachmentParts.length && message.attachments.length ? (
           // Compatibility fallback only. Adapter-produced rows expose
           // attachment parts, and those parts are the single rendered source.
-          <MessageAttachmentList attachments={message.attachments} />
+          <MessageAttachmentList
+            attachments={message.attachments}
+            botId={botId}
+          />
         ) : null}
         {!hasText && active && !receipt ? (
           <span className="chat-turn-working" role="status">

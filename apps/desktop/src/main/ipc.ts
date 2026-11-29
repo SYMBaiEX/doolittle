@@ -41,6 +41,7 @@ import {
   assertChatRequest,
   MAX_WORKSPACE_PATH_LENGTH,
   validateAttachmentCleanupRequest,
+  validateAttachmentContentRequest,
   validateChatAttachmentCleanup,
   validateChatAttachmentIds,
   validateWorkspaceFileSaveRequest,
@@ -219,6 +220,7 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
     discardRecordedAudio,
     discardChatAttachments,
     commitChatAttachments,
+    readChatAttachment,
     desktopControls,
   } = dependencies;
   const { event: eventChannels, invoke: invokeChannels } = desktopIpcChannels;
@@ -367,6 +369,20 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
         throw new Error("Attachment commit is unavailable.");
       }
       commitChatAttachments(validateAttachmentCleanupRequest(request));
+    },
+  );
+  registerHandler(
+    invokeChannels.chatReadAttachment,
+    (_event, request: unknown) => {
+      if (!readChatAttachment) {
+        throw new Error("Attachment reads are unavailable.");
+      }
+      const contentRequest = validateAttachmentContentRequest(request);
+      const botId = targetBotId(contentRequest.botId);
+      if (bots) bots.get(botId);
+      else if (botId !== "default")
+        throw new Error("Named bots are unavailable.");
+      return readChatAttachment({ ...contentRequest, botId });
     },
   );
   if (desktopControls) {

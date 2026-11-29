@@ -1,0 +1,207 @@
+.chat-source-tray {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(
+    in srgb,
+    var(--surface-soft) 78%,
+    var(--surface-raised)
+  );
+  color: var(--text-soft);
+  font-size: var(--text-control, 14px);
+}
+
+.chat-source-tray-trigger {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 36px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 6px 9px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chat-source-tray-trigger:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.chat-source-tray-trigger:focus-visible,
+.chat-source-tray a:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.chat-source-tray-mark {
+  display: grid;
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+
+.chat-source-tray-heading {
+  display: grid;
+  min-inline-size: 0;
+  flex: 1;
+  gap: 1px;
+  line-height: 1.25;
+}
+
+.chat-source-tray-heading strong {
+  color: var(--text-soft);
+  font-size: var(--text-meta, 12px);
+  font-weight: 650;
+}
+
+.chat-source-tray-heading small {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-meta, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-source-tray-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 140ms ease;
+}
+
+.chat-source-tray-trigger[aria-expanded="true"] .chat-source-tray-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-source-tray-panel {
+  border-block-start: 1px solid var(--border);
+}
+
+.chat-source-tray-panel > ol {
+  display: grid;
+  margin: 0;
+  padding: 4px 9px 7px;
+  list-style: none;
+}
+
+.chat-source-tray-note {
+  margin: 0;
+  padding: 0 9px 7px 36px;
+  color: var(--muted);
+  font-size: var(--text-meta, 12px);
+}
+
+.chat-source-tray-panel li {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 7px;
+  padding-block: 5px;
+}
+
+.chat-source-tray-panel li + li {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--border) 62%, transparent);
+}
+
+.chat-source-index {
+  padding-block-start: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta, 12px);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.chat-source-copy {
+  display: grid;
+  min-inline-size: 0;
+  gap: 2px;
+}
+
+.chat-source-copy a {
+  display: grid;
+  min-inline-size: 0;
+  gap: 1px;
+  color: var(--text-soft);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.chat-source-copy a > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-source-copy a:hover > span {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.chat-source-copy a small,
+.chat-source-copy p {
+  color: var(--muted);
+  font-size: var(--text-meta, 12px);
+}
+
+.chat-source-copy a small {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-source-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 1px 0 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.45;
+}
+
+@media (pointer: coarse) {
+  .chat-source-tray-trigger {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-source-tray-chevron {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .chat-source-tray,
+  .chat-source-tray-mark,
+  .chat-source-tray-panel,
+  .chat-source-tray-panel li + li {
+    border-color: CanvasText;
+  }
+
+  .chat-source-tray,
+  .chat-source-tray-mark,
+  .chat-source-tray-trigger {
+    background: Canvas;
+  }
+
+  .chat-source-tray-trigger:focus-visible,
+  .chat-source-tray a:focus-visible {
+    outline-color: Highlight;
+  }
+}

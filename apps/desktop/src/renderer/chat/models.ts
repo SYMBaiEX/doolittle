@@ -89,6 +89,7 @@ export type ToolInvocationStatus =
   | "completed"
   | "failed"
   | "cancelled"
+  | "waiting"
   | "unreported";
 
 export type ToolInvocationOutputBlock =
@@ -135,6 +136,14 @@ export interface ToolInvocation {
   output?: unknown;
   outputBlocks: ToolInvocationOutputBlock[];
   error?: string;
+  /**
+   * How a completed runtime invocation's settlement was observed: the tool
+   * activity itself reported completion, or only the action return event was
+   * seen. Embedded evidence always carries the tool-reported result, so the
+   * field stays absent there. Cards use this to stay honest about result
+   * quality ("Completed" vs "Returned") instead of overclaiming.
+   */
+  completionEvidence?: "tool-reported" | "action-returned";
   startedAt?: string;
   updatedAt?: string;
   durationMs?: number;

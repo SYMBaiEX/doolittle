@@ -104,7 +104,9 @@ export function safeHttpMessageUrl(value: string): string | null {
   try {
     const parsed = new URL(url);
     return (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      parsed.hostname
+      parsed.hostname &&
+      !parsed.username &&
+      !parsed.password
       ? url
       : null;
   } catch {

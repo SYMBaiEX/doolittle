@@ -89,6 +89,12 @@ button.chat-activity-row:hover strong {
   padding-inline-end: 2px;
 }
 
+.chat-activity-kind {
+  display: inline-flex;
+  align-self: center;
+  color: var(--faint);
+}
+
 .chat-activity-mark {
   display: grid;
   flex: 0 0 14px;

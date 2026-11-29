@@ -1,8 +1,12 @@
 import { Activity, ChevronRight } from "lucide-react";
 import { memo, useMemo } from "react";
+import { ToolInvocationEvidence } from "../chat/ChatToolInvocationEvidence";
+import {
+  createSourceCollector,
+  embeddedInvocation,
+} from "../chat/invocation-projection";
 import { MessageMarkdown } from "./message-markdown";
 import { type ParsedAgentMessage, parseAgentMessage } from "./message-output";
-import { ToolActivityGroup } from "./ToolActivityGroup";
 import { UiIcon } from "./UiIcon";
 import "./message-content.css";
 
@@ -73,6 +77,17 @@ export const MessageContent = memo(function MessageContent({
             },
     [content, separateAgentEvents],
   );
+  // Legacy embedded events normalize into the same invocation model the chat
+  // transcript uses, so this inspector surface renders one honest card system
+  // rather than a parallel legacy projection.
+  const evidence = useMemo(() => {
+    if (!parsed.tools.length) return undefined;
+    const sources = createSourceCollector();
+    const invocations = parsed.tools.map((activity) =>
+      embeddedInvocation(activity, sources),
+    );
+    return { invocations, sources: sources.list() };
+  }, [parsed.tools]);
   const hasActivity =
     parsed.tools.length > 0 ||
     parsed.steps.continued + parsed.steps.failed + parsed.steps.finished > 0;
@@ -88,9 +103,13 @@ export const MessageContent = memo(function MessageContent({
           </span>
         </p>
       ) : null}
-      {parsed.tools.length > 0 ? (
+      {evidence ? (
         <section aria-label="Agent tool activity" className="mt-0.5 grid">
-          <ToolActivityGroup pending={pending} tools={parsed.tools} />
+          <ToolInvocationEvidence
+            invocations={evidence.invocations}
+            pending={pending}
+            sources={evidence.sources}
+          />
         </section>
       ) : null}
       <AgentSteps {...parsed.steps} />
