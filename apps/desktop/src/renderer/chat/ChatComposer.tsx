@@ -181,6 +181,8 @@ export interface ChatComposerProps {
   selectCommandSuggestion: (command: CommandCatalogItem) => void;
   commandCatalog: { commands: CommandCatalogItem[]; error: string };
   pickContextFiles: () => void | Promise<void>;
+  /** Imports user-pasted or dropped files through the managed attachment store. */
+  importContextFiles: (files: readonly File[]) => Promise<boolean>;
   importAndTranscribeRecording: (
     bytes: Uint8Array,
     mimeType: VoiceRecorderMime,
@@ -256,6 +258,7 @@ export function ChatComposer({
   selectCommandSuggestion,
   commandCatalog,
   pickContextFiles,
+  importContextFiles,
   importAndTranscribeRecording,
   insertDictationTranscript,
   selectedContext,
@@ -464,6 +467,7 @@ export function ChatComposer({
     typeof window === "undefined" ? [] : loadPromptLibrary(window.localStorage),
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [attachmentDropActive, setAttachmentDropActive] = useState(false);
   const toolsRef = useRef<HTMLDetailsElement>(null);
   const toolsOwnerRef = useRef(selectedId);
 
@@ -631,6 +635,34 @@ export function ChatComposer({
     <ComposerFrame
       as="form"
       className="chat-composer"
+      data-attachment-drop={attachmentDropActive ? "active" : undefined}
+      onDragEnter={(event) => {
+        if (!canDraft || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setAttachmentDropActive(true);
+      }}
+      onDragLeave={(event) => {
+        if (
+          event.relatedTarget instanceof Node &&
+          event.currentTarget.contains(event.relatedTarget)
+        )
+          return;
+        setAttachmentDropActive(false);
+      }}
+      onDragOver={(event) => {
+        if (!canDraft || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        setAttachmentDropActive(true);
+      }}
+      onDrop={(event) => {
+        const files = Array.from(event.dataTransfer.files);
+        if (files.length === 0) return;
+        event.preventDefault();
+        setAttachmentDropActive(false);
+        if (!canDraft) return;
+        void importContextFiles(files);
+      }}
       onSubmit={onSubmit}
       ref={formRef}
       style={
@@ -827,7 +859,7 @@ export function ChatComposer({
           ))}
           <li className="chat-file-context-summary">
             <span
-              title={`${MAX_MESSAGE_ATTACHMENTS} files or 50 MB per message`}
+              title={`${MAX_MESSAGE_ATTACHMENTS} files, 20 MB each, 50 MB total per message`}
             >
               {attachedFiles.length}{" "}
               {attachedFiles.length === 1 ? "file" : "files"}
@@ -982,6 +1014,11 @@ export function ChatComposer({
         </div>
       ) : null}
       <div className="chat-composer-main">
+        {attachmentDropActive ? (
+          <div className="chat-composer-drop-status" role="status">
+            Drop files to attach them
+          </div>
+        ) : null}
         <ElizaTextarea
           className="chat-composer-input"
           aria-activedescendant={activeCommandId}
@@ -1007,6 +1044,12 @@ export function ChatComposer({
             setDraft(event.target.value);
             setCommandMenuDismissed(false);
             setCommandSelection(0);
+          }}
+          onPaste={(event) => {
+            const files = Array.from(event.clipboardData?.files ?? []);
+            if (!canDraft || files.length === 0) return;
+            event.preventDefault();
+            void importContextFiles(files);
           }}
           onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
             if (
@@ -1103,7 +1146,11 @@ export function ChatComposer({
             disabled={attachmentImporting}
             onClick={() => void pickContextFiles()}
             size="sm"
-            title={attachmentImporting ? "Importing files" : "Attach files"}
+            title={
+              attachmentImporting
+                ? "Importing files"
+                : "Attach files, or paste or drop them into the composer"
+            }
             type="button"
             variant="secondary"
           >
@@ -1271,7 +1318,8 @@ export function ChatComposer({
         </div>
       </div>
       <small className="sr-only" id={controlId("chat-composer-hint")}>
-        {sendControl.hiddenHint} Shift Enter for a new line.
+        {sendControl.hiddenHint} Shift Enter for a new line. Paste or drop files
+        to attach them.
       </small>
       {detailsOpen && canInspectContext ? (
         <div

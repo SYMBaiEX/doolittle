@@ -19,6 +19,7 @@ vi.mock("../../apps/desktop/src/renderer/lib", () => ({
 
 const bridge = {
   pickChatAttachments: vi.fn(),
+  importChatAttachments: vi.fn(),
   discardChatAttachments: vi.fn(),
   importRecordedAudio: vi.fn(),
   discardRecordedAudio: vi.fn(),
@@ -198,6 +199,58 @@ it("keeps valid file context when cleanup of rejected files fails", async () => 
   expect(view.current.attachmentImportPending).toBe(false);
   expect(view.current.attachmentValidationError).toContain(
     "Files in your draft are ready to send.",
+  );
+});
+
+it("imports pasted or dropped file bytes through managed attachment storage", async () => {
+  const imported = attachment("pasted");
+  bridge.importChatAttachments.mockResolvedValue({
+    canceled: false,
+    attachments: [imported],
+    cleanupCapability: "paste-lease",
+  });
+  const view = renderAttachments();
+  const file = new File(["hello from clipboard"], "notes.txt", {
+    type: "text/plain",
+  });
+
+  let handled = false;
+  await act(async () => {
+    handled = await view.current.importContextFiles([file]);
+  });
+
+  expect(handled).toBe(true);
+  expect(bridge.importChatAttachments).toHaveBeenCalledOnce();
+  const request = bridge.importChatAttachments.mock.calls[0]?.[0];
+  expect(request.botId).toBe("bot-a");
+  expect(request.files).toHaveLength(1);
+  expect(request.files[0].name).toBe("notes.txt");
+  expect(new TextDecoder().decode(request.files[0].bytes)).toBe(
+    "hello from clipboard",
+  );
+  expect(view.options.setDraftAttachments).toHaveBeenCalledWith([imported], {
+    pasted: "paste-lease",
+  });
+  expect(view.current.attachmentValidationError).toBe("");
+});
+
+it("rejects an oversized pasted selection before reading or importing it", async () => {
+  const view = renderAttachments();
+  const files = Array.from(
+    { length: 9 },
+    (_, index) => new File(["x"], `note-${index}.txt`),
+  );
+
+  let handled = false;
+  await act(async () => {
+    handled = await view.current.importContextFiles(files);
+  });
+
+  expect(handled).toBe(true);
+  expect(bridge.importChatAttachments).not.toHaveBeenCalled();
+  expect(view.options.setDraftAttachments).not.toHaveBeenCalled();
+  expect(view.current.attachmentValidationError).toContain(
+    "Select up to 8 files",
   );
 });
 

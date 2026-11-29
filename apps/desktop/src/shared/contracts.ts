@@ -54,6 +54,8 @@ export type {
   AttachmentCleanupRequest,
   AttachmentContentRequest,
   AttachmentSelection,
+  ChatAttachmentImportFile,
+  ChatAttachmentImportRequest,
   DesktopCommand,
   DesktopCommandRequest,
   DesktopCommandResult,

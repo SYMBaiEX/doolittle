@@ -76,6 +76,16 @@
   padding: 10px var(--composer-inset) 4px;
 }
 
+.chat-composer-drop-status {
+  width: fit-content;
+  margin-block-end: 4px;
+  padding: 2px 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--text-soft);
+  font-size: var(--text-meta);
+}
+
 .chat-composer .chat-composer-input {
   width: 100%;
   min-width: 0;
@@ -92,6 +102,10 @@
   caret-color: var(--text);
   font-size: var(--text-conversation, 16px);
   line-height: 1.5;
+}
+
+.chat-composer[data-attachment-drop="active"] .chat-composer-input {
+  background: var(--surface-soft);
 }
 
 .chat-composer .chat-composer-input::placeholder {

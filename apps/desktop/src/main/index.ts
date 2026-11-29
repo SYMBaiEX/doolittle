@@ -18,7 +18,10 @@ import {
 import type { DesktopCommand, WorkspacePickResult } from "../shared/contracts";
 import { desktopIpcChannels } from "../shared/ipc-channels";
 import { uiInterfaceChannels } from "../shared/ui-interface";
-import { importSelectedAttachments } from "./attachment-import";
+import {
+  importAttachmentContents,
+  importSelectedAttachments,
+} from "./attachment-import";
 import { readManagedAttachment } from "./attachment-read";
 import {
   BackendManager,
@@ -1097,6 +1100,19 @@ if (ownsSingleInstance)
       pickChatAttachments: (botId = "default") => {
         const { dataDirectory, lifecycle } = attachmentLifecycleFor(botId);
         return pickChatAttachments(dataDirectory, lifecycle, botId);
+      },
+      importChatAttachments: (request) => {
+        const botId = request.botId ?? "default";
+        const { dataDirectory, lifecycle } = attachmentLifecycleFor(botId);
+        const attachments = importAttachmentContents(
+          request.files,
+          dataDirectory,
+        ).map((attachment) => ({ ...attachment, botId }));
+        return {
+          canceled: false,
+          attachments,
+          cleanupCapability: lifecycle.lease(attachments),
+        };
       },
       pickProjectFiles,
       pickProjectFolders,

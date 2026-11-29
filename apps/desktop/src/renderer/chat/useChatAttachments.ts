@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { ManagedAttachmentDescriptor } from "../../shared/contracts";
+import type {
+  AttachmentSelection,
+  ManagedAttachmentDescriptor,
+} from "../../shared/contracts";
 import type { VoiceRecorderMime } from "../components/VoiceComposerButton";
 import type { AttachmentCleanupMap } from "../conversation-persistence";
 import { desktopRequest, errorMessage } from "../lib";
 import { useWorkspaceState } from "../session-workspace/chat-workspace-store";
 import {
   MAX_MESSAGE_ATTACHMENT_BYTES,
+  MAX_MESSAGE_ATTACHMENT_FILE_BYTES,
   MAX_MESSAGE_ATTACHMENTS,
 } from "./models";
 
@@ -71,6 +75,77 @@ export function useChatAttachments({
     }
   };
 
+  const adoptAttachmentSelection = async (
+    result: AttachmentSelection,
+    sessionId: string,
+    botId: string,
+    revision: number,
+  ) => {
+    if (result.canceled || result.attachments.length === 0) return;
+    const cleanupCapability = result.cleanupCapability;
+    const isCurrentDraft =
+      selectedIdRef.current === sessionId &&
+      attachmentRevisionRef.current === revision;
+    if (!isCurrentDraft) {
+      if (cleanupCapability) {
+        await window.doolittle.discardChatAttachments({
+          ...(botId ? { botId } : {}),
+          attachmentIds: result.attachments.map((attachment) => attachment.id),
+          cleanupCapability,
+        });
+      }
+      return;
+    }
+    const next = [...attachedFiles];
+    const nextCleanup = { ...draftAttachmentCleanup };
+    let totalBytes = next.reduce(
+      (sum, attachment) => sum + attachment.sizeBytes,
+      0,
+    );
+    let skipped = 0;
+    for (const attachment of result.attachments) {
+      if (next.some((entry) => entry.id === attachment.id)) continue;
+      if (
+        next.length >= MAX_MESSAGE_ATTACHMENTS ||
+        totalBytes + attachment.sizeBytes > MAX_MESSAGE_ATTACHMENT_BYTES
+      ) {
+        skipped += 1;
+        continue;
+      }
+      next.push(attachment);
+      totalBytes += attachment.sizeBytes;
+      if (cleanupCapability) {
+        nextCleanup[attachment.id] = cleanupCapability;
+      }
+    }
+    const acceptedIds = new Set(next.map((attachment) => attachment.id));
+    const rejectedIds = result.attachments
+      .map((attachment) => attachment.id)
+      .filter((id) => !acceptedIds.has(id));
+    attachmentRevisionRef.current += 1;
+    setDraftAttachments(next, nextCleanup);
+    if (skipped > 0) {
+      setAttachmentValidationError(
+        `Attachment limit reached. Up to ${MAX_MESSAGE_ATTACHMENTS} files and 50 MB total are allowed.`,
+      );
+    } else {
+      setAttachmentValidationError("");
+    }
+    if (cleanupCapability && rejectedIds.length > 0) {
+      await window.doolittle
+        .discardChatAttachments({
+          ...(botId ? { botId } : {}),
+          attachmentIds: rejectedIds,
+          cleanupCapability,
+        })
+        .catch(() => {
+          setAttachmentValidationError(
+            "Some files exceeded the attachment limit and could not be cleaned up. Files in your draft are ready to send.",
+          );
+        });
+    }
+  };
+
   const pickContextFiles = async () => {
     if (attachmentImportPending) return;
     const sessionId = selectedId;
@@ -81,71 +156,7 @@ export function useChatAttachments({
       const result = await window.doolittle.pickChatAttachments(
         botId || undefined,
       );
-      if (result.canceled || result.attachments.length === 0) return;
-      const cleanupCapability = result.cleanupCapability;
-      const isCurrentDraft =
-        selectedIdRef.current === sessionId &&
-        attachmentRevisionRef.current === revision;
-      if (!isCurrentDraft) {
-        if (cleanupCapability) {
-          await window.doolittle.discardChatAttachments({
-            ...(botId ? { botId } : {}),
-            attachmentIds: result.attachments.map(
-              (attachment) => attachment.id,
-            ),
-            cleanupCapability,
-          });
-        }
-        return;
-      }
-      const next = [...attachedFiles];
-      const nextCleanup = { ...draftAttachmentCleanup };
-      let totalBytes = next.reduce(
-        (sum, attachment) => sum + attachment.sizeBytes,
-        0,
-      );
-      let skipped = 0;
-      for (const attachment of result.attachments) {
-        if (next.some((entry) => entry.id === attachment.id)) continue;
-        if (
-          next.length >= MAX_MESSAGE_ATTACHMENTS ||
-          totalBytes + attachment.sizeBytes > MAX_MESSAGE_ATTACHMENT_BYTES
-        ) {
-          skipped += 1;
-          continue;
-        }
-        next.push(attachment);
-        totalBytes += attachment.sizeBytes;
-        if (cleanupCapability) {
-          nextCleanup[attachment.id] = cleanupCapability;
-        }
-      }
-      const acceptedIds = new Set(next.map((attachment) => attachment.id));
-      const rejectedIds = result.attachments
-        .map((attachment) => attachment.id)
-        .filter((id) => !acceptedIds.has(id));
-      attachmentRevisionRef.current += 1;
-      setDraftAttachments(next, nextCleanup);
-      if (skipped > 0) {
-        setAttachmentValidationError(
-          `Attachment limit reached. Up to ${MAX_MESSAGE_ATTACHMENTS} files and 50 MB total are allowed.`,
-        );
-      } else {
-        setAttachmentValidationError("");
-      }
-      if (cleanupCapability && rejectedIds.length > 0) {
-        await window.doolittle
-          .discardChatAttachments({
-            ...(botId ? { botId } : {}),
-            attachmentIds: rejectedIds,
-            cleanupCapability,
-          })
-          .catch(() => {
-            setAttachmentValidationError(
-              "Some files exceeded the attachment limit and could not be cleaned up. Files in your draft are ready to send.",
-            );
-          });
-      }
+      await adoptAttachmentSelection(result, sessionId, botId, revision);
     } catch (error) {
       setAttachmentValidationError(
         `Could not add file context: ${errorMessage(error)}`,
@@ -153,6 +164,62 @@ export function useChatAttachments({
     } finally {
       setAttachmentImportPending(false);
     }
+  };
+
+  const importContextFiles = async (input: readonly File[]) => {
+    const files = Array.from(input);
+    if (files.length === 0) return false;
+    if (attachmentImportPending) return true;
+    const sessionId = selectedId;
+    const botId = currentBotId;
+    const revision = attachmentRevisionRef.current;
+    setAttachmentImportPending(true);
+    try {
+      if (files.length > MAX_MESSAGE_ATTACHMENTS) {
+        setAttachmentValidationError(
+          `Select up to ${MAX_MESSAGE_ATTACHMENTS} files at a time.`,
+        );
+        return true;
+      }
+      const oversized = files.find(
+        (file) => file.size > MAX_MESSAGE_ATTACHMENT_FILE_BYTES,
+      );
+      if (oversized) {
+        setAttachmentValidationError(
+          `"${oversized.name}" exceeds the 20 MB file limit.`,
+        );
+        return true;
+      }
+      if (
+        files.reduce((sum, file) => sum + file.size, 0) >
+        MAX_MESSAGE_ATTACHMENT_BYTES
+      ) {
+        setAttachmentValidationError(
+          "Selected files exceed the 50 MB combined attachment limit.",
+        );
+        return true;
+      }
+
+      const payloads: { name: string; bytes: Uint8Array }[] = [];
+      for (const [index, file] of files.entries()) {
+        payloads.push({
+          name: file.name || `pasted-file-${index + 1}`,
+          bytes: new Uint8Array(await file.arrayBuffer()),
+        });
+      }
+      const result = await window.doolittle.importChatAttachments({
+        ...(botId ? { botId } : {}),
+        files: payloads,
+      });
+      await adoptAttachmentSelection(result, sessionId, botId, revision);
+    } catch (error) {
+      setAttachmentValidationError(
+        `Could not add file context: ${errorMessage(error)}`,
+      );
+    } finally {
+      setAttachmentImportPending(false);
+    }
+    return true;
   };
 
   const importAndTranscribeRecording = useCallback(
@@ -227,6 +294,7 @@ export function useChatAttachments({
     setAttachmentValidationError,
     cleanupManagedAttachments,
     pickContextFiles,
+    importContextFiles,
     importAndTranscribeRecording,
     removeContextFile,
   };

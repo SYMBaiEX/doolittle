@@ -45,6 +45,7 @@ import {
   validateAttachmentContentRequest,
   validateChatAttachmentCleanup,
   validateChatAttachmentIds,
+  validateChatAttachmentImportRequest,
   validateProviderAuthProvider,
   validateProviderAuthStartOptions,
   validateWorkspaceFileSaveRequest,
@@ -74,6 +75,7 @@ export {
   validateAttachmentCleanupRequest,
   validateChatAttachmentCleanup,
   validateChatAttachmentIds,
+  validateChatAttachmentImportRequest,
   validateDesktopCommandRequest,
   validateInteractiveTerminalDimension,
   validateInteractiveTerminalInputRequest,
@@ -205,6 +207,7 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
     workspace,
     sensitiveActionDependencies = {},
     pickChatAttachments = async () => ({ canceled: true, attachments: [] }),
+    importChatAttachments,
     pickProjectFiles = async () => ({
       canceled: true,
       kind: "file" as const,
@@ -442,6 +445,17 @@ export function registerIpc(dependencies: RegisterIpcDependencies): () => void {
       return pickChatAttachments(botId);
     },
   );
+  registerHandler(invokeChannels.chatImportAttachments, (_event, request) => {
+    if (!importChatAttachments) {
+      throw new Error("Attachment import is unavailable.");
+    }
+    const importRequest = validateChatAttachmentImportRequest(request);
+    const botId = targetBotId(importRequest.botId);
+    if (bots) bots.get(botId);
+    else if (botId !== "default")
+      throw new Error("Named bots are unavailable.");
+    return importChatAttachments({ ...importRequest, botId });
+  });
   registerHandler(
     invokeChannels.chatImportRecordedAudio,
     (_event, request: RecordedAudioImportRequest) => {
