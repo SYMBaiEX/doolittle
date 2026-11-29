@@ -26,6 +26,7 @@ only mirror source layout or private implementation details.
 ```sh
 nub run typecheck
 nub run lint:check
+nub run check:install
 nub run check:monorepo
 nub run check:plugin-boundaries
 nub run check:eliza-sdk
@@ -35,6 +36,16 @@ nub run check:local-links
 Typechecks and static checks complement execution tests. They do not prove a
 provider round trip, a working desktop interaction, or a valid release artifact.
 Run dependency and security checks when their inputs or trust boundaries change.
+
+`check:monorepo` proves every import is declared in the owning workspace's
+manifest; `check:install` proves the local install physically materialized
+every imported package. When a checkout behaves as though packages are
+missing, run `check:install` before suspecting dependency declarations —
+incomplete local installs (interrupted installs, stale symlinked worktree
+node_modules, unprepared vendor trees) surface there with the importing
+files. Note that `overrides` entries such as `workspace:2.0.5` pins never
+create install edges by themselves: a package is installed only because some
+workspace declares it as a dependency.
 
 ## Runtime and native desktop acceptance
 
