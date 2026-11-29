@@ -2,6 +2,11 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ToolInvocationEvidence } from "../../apps/desktop/src/renderer/chat/ChatToolInvocationEvidence";
+import {
+  createSourceCollector,
+  embeddedInvocation,
+} from "../../apps/desktop/src/renderer/chat/invocation-projection";
 import type { RunReceipt } from "../../apps/desktop/src/renderer/chat/models";
 import { RunReceiptView } from "../../apps/desktop/src/renderer/chat/RunReceiptView";
 import {
@@ -11,7 +16,6 @@ import {
   runActivityItems,
 } from "../../apps/desktop/src/renderer/chat/run-activity";
 import type { ToolActivity } from "../../apps/desktop/src/renderer/components/message-output";
-import { ToolActivityGroup } from "../../apps/desktop/src/renderer/components/ToolActivityGroup";
 import { toolActivityDetails } from "../../apps/desktop/src/renderer/components/tool-activity-details";
 import type { DesktopRunUpdate } from "../../apps/desktop/src/shared/contracts";
 
@@ -54,6 +58,23 @@ function button(name: string): HTMLButtonElement {
   );
   if (!result) throw new Error(`Missing ${name} button`);
   return result;
+}
+
+/** Render legacy embedded tool evidence through the unified invocation cards. */
+function renderEmbedded(tools: ToolActivity[], pending = false) {
+  const collector = createSourceCollector();
+  const invocations = tools.map((activity) =>
+    embeddedInvocation(activity, collector),
+  );
+  act(() =>
+    root.render(
+      <ToolInvocationEvidence
+        invocations={invocations}
+        pending={pending}
+        sources={collector.list()}
+      />,
+    ),
+  );
 }
 
 const startedAt = "2026-11-20T00:00:00Z";
@@ -170,7 +191,7 @@ it("shows actual delegated progress and keeps inspected output open when another
   const runningRow = button("Show Shell command details");
   expect(runningRow.textContent).toContain("nub run test:scope");
   expect(
-    host.querySelectorAll('[data-step-status="running"] > button'),
+    host.querySelectorAll('[data-step-status="running"] button'),
   ).toHaveLength(1);
   const detailsId = runningRow.getAttribute("aria-controls");
   runningRow.focus();
@@ -551,13 +572,13 @@ it("shows structured exit metadata and copies the full selected output without f
       },
     },
   };
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[command]} />),
-  );
+  renderEmbedded([command]);
   act(() => button("Tool activity").click());
-  expect(button("Show Shell command details").textContent).toContain("Exit 2");
-  expect(button("Show Shell command details").dataset.toolStatus).toBe("error");
-  act(() => button("Show Shell command details").click());
+  // Error-first disclosure: the failed row is already expanded when the
+  // group opens, so its detail evidence is visible without a second click.
+  const failedRow = button("Hide Shell command details");
+  expect(failedRow.textContent).toContain("Exit 2");
+  expect(failedRow.closest("li")?.dataset.stepStatus).toBe("failed");
   const payload = host.querySelector('section[aria-label="Standard output"]');
   expect(payload?.textContent).toBe(stdout.slice(0, 40_000));
   expect(host.querySelector("script")).toBeNull();
@@ -580,9 +601,7 @@ it("keeps JSON-shaped shell stream text in the console format", () => {
       },
     },
   };
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[command]} />),
-  );
+  renderEmbedded([command]);
   act(() => button("Tool activity").click());
   act(() => button("Show Shell command details").click());
   const output = host.querySelector('section[aria-label="Standard output"]');
@@ -617,9 +636,7 @@ it("recovers shell streams from an ActionResult text blob", async () => {
     timedOut: false,
     status: "completed",
   });
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[command]} />),
-  );
+  renderEmbedded([command]);
   act(() => button("Tool activity").click());
   act(() => button("Show Shell command details").click());
   expect(
@@ -659,14 +676,11 @@ it("surfaces timeout metadata and incomplete output from the text blob", () => {
     truncated: true,
     status: "error",
   });
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[command]} />),
-  );
+  renderEmbedded([command]);
   act(() => button("Tool activity").click());
-  const row = button("Show Shell command details");
+  const row = button("Hide Shell command details");
   expect(row.textContent).toContain("Exit 124");
-  expect(row.dataset.toolStatus).toBe("error");
-  act(() => row.click());
+  expect(row.closest("li")?.dataset.stepStatus).toBe("failed");
   expect(host.textContent).toContain("Command timed out.");
   expect(
     host.querySelector('section[aria-label="Standard output"]')?.textContent,
@@ -716,10 +730,11 @@ it("shows result text and file paths for non-shell actions", () => {
   expect(toolActivityDetails(write)).toMatchObject({
     target: "src/created.ts",
   });
-  act(() => root.render(<ToolActivityGroup pending={false} tools={[read]} />));
+  renderEmbedded([read]);
   act(() => button("Tool activity").click());
   act(() => button("Show Reading file details").click());
-  expect(host.querySelector('section[aria-label="Result"]')?.textContent).toBe(
+  // Literal text output is labeled as output, not as an authored result.
+  expect(host.querySelector('section[aria-label="Output"]')?.textContent).toBe(
     "export const value = 1;\n",
   );
 });
@@ -746,9 +761,7 @@ it("renders authored markdown web-search results as formatted prose", async () =
     output: markdown,
     outputMarkdown: true,
   });
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[search]} />),
-  );
+  renderEmbedded([search]);
   act(() => button("Tool activity").click());
   act(() => button("Show Web search details").click());
   const result = host.querySelector('section[aria-label="Result"]');
@@ -783,9 +796,7 @@ it("never renders unsafe links inside markdown tool output", () => {
       ].join("\n"),
     },
   };
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[search]} />),
-  );
+  renderEmbedded([search]);
   act(() => button("Tool activity").click());
   act(() => button("Show Web search details").click());
   const result = host.querySelector('section[aria-label="Result"]');
@@ -819,17 +830,15 @@ it("formats structured JSON search payloads and carries the sources list", async
     output: payload,
     outputMarkdown: false,
   });
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[search]} />),
-  );
+  renderEmbedded([search]);
   act(() => button("Tool activity").click());
   act(() => button("Show Web search details").click());
-  const result = host.querySelector('section[aria-label="Result"]');
+  const result = host.querySelector('section[aria-label="JSON"]');
   expect(result?.querySelector("details")?.hasAttribute("open")).toBe(true);
   expect(result?.querySelector("pre")?.textContent).toBe(
     JSON.stringify(JSON.parse(payload), null, 2),
   );
-  await act(async () => button("Copy result").click());
+  await act(async () => button("Copy JSON").click());
   expect(writeText).toHaveBeenCalledExactlyOnceWith(payload);
   const sources = host.querySelector('section[aria-label="Sources"]');
   expect(
@@ -855,10 +864,10 @@ it("keeps markdown-shaped file and shell output preformatted", () => {
   };
   expect(toolActivityDetails(read).outputMarkdown).toBe(false);
   expect(toolActivityDetails(research).outputMarkdown).toBe(true);
-  act(() => root.render(<ToolActivityGroup pending={false} tools={[read]} />));
+  renderEmbedded([read]);
   act(() => button("Tool activity").click());
   act(() => button("Show Reading file details").click());
-  const result = host.querySelector('section[aria-label="Result"]');
+  const result = host.querySelector('section[aria-label="Output"]');
   expect(result?.querySelector("pre")?.textContent).toBe(literal);
   expect(result?.querySelector("h1")).toBeNull();
   expect(result?.querySelector("table")).toBeNull();
@@ -878,14 +887,13 @@ it("renders an error block for failed actions carrying a text blob", () => {
   const details = toolActivityDetails(failure);
   expect(details.status).toBe("error");
   expect(details.error).toContain("permission denied");
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[failure]} />),
-  );
+  renderEmbedded([failure]);
   act(() => button("Tool activity").click());
-  act(() => button("Show Writing file details").click());
+  // Error-first disclosure pre-expands the failed row.
+  button("Hide Writing file details");
   expect(host.textContent).toContain("Write failed.");
   expect(
-    host.querySelector('section[aria-label="Error"]')?.textContent,
+    host.querySelector('section[aria-label="Standard error"]')?.textContent,
   ).toContain("permission denied");
 });
 
@@ -903,7 +911,7 @@ it("renders an explicit tool diff without modifying the captured patch", async (
     duration: "2.1 s",
     diff,
   });
-  act(() => root.render(<ToolActivityGroup pending={true} tools={[edit]} />));
+  renderEmbedded([edit], true);
   const disclosure = button("Tool activity");
   expect(disclosure.getAttribute("aria-expanded")).toBe("false");
   act(() => disclosure.click());
@@ -938,9 +946,7 @@ it("prefers the explicitly user-authored text over machine payload text", () => 
     output: { success: true, text: payload, userFacingText: authored },
   };
   expect(toolActivityDetails(search)).toMatchObject({ output: authored });
-  act(() =>
-    root.render(<ToolActivityGroup pending={false} tools={[search]} />),
-  );
+  renderEmbedded([search]);
   act(() => button("Tool activity").click());
   act(() => button("Show Web search details").click());
   // The displayed result carries the authored prose, never the machine JSON.
@@ -951,15 +957,16 @@ it("prefers the explicitly user-authored text over machine payload text", () => 
   expect(result?.textContent).not.toContain('"results"');
   expect(result?.textContent).not.toContain("excerpts");
   // The machine payload stays available as structured evidence: the sources
-  // list is still recovered from the JSON text, and the full envelope remains
-  // under the raw disclosure.
+  // list is still recovered from the JSON text. The raw envelope is not
+  // displayed a second time next to the authored prose; the row-level copy
+  // action remains the raw audit path.
   expect(
     host
       .querySelector('section[aria-label="Sources"]')
       ?.querySelector<HTMLAnchorElement>('a[href="https://example.com"]')
       ?.textContent,
   ).toContain("Example");
-  expect(host.textContent).toContain("Full result");
+  expect(result?.textContent).not.toContain('"results"');
 });
 
 it("keeps diagnostic text in the error block when a failure authors user-facing prose", () => {

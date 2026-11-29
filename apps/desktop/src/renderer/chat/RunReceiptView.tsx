@@ -6,6 +6,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
+import { formatToolPayload } from "../components/message-output";
 import { toolActionLabel } from "../components/tool-activity-details";
 import { UiIcon } from "../components/UiIcon";
 import { displayTimestamp } from "../lib";
@@ -14,6 +15,7 @@ import {
   ActivityStatusMark,
   InvocationDetail,
   invocationHasDetails,
+  invocationKindIcon,
   invocationStateLabel,
   MutationDetail,
 } from "./activity-card";
@@ -56,11 +58,20 @@ function ReceiptStep({
 }) {
   if (entry.kind === "invocation") {
     const { invocation } = entry;
+    const copyText =
+      invocation.output !== undefined
+        ? formatToolPayload(invocation.output)
+        : undefined;
     return (
       <ActivityCardRow
+        copyOutput={{
+          text:
+            copyText !== undefined && copyText !== "" ? copyText : undefined,
+        }}
         detailId={detailId}
         durationMs={invocation.durationMs}
         expandable={invocationHasDetails(invocation)}
+        kindIcon={invocationKindIcon(invocation)}
         label={invocation.label}
         onToggle={onToggle}
         origin={invocation.origin}

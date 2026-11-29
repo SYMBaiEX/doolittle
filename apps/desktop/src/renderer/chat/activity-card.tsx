@@ -1,11 +1,17 @@
+import { ContextActionMenu } from "@doolittle/ui";
 import {
+  Bot,
   Check,
   ChevronRight,
   Clock3,
   FilePenLine,
   FileText,
+  Globe,
+  Image,
   LoaderCircle,
   Minus,
+  Search,
+  SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,6 +19,7 @@ import { formatToolPayload } from "../components/message-output";
 import { ToolOutputBlocks } from "../components/tool-output-blocks";
 import { ToolPayload } from "../components/tool-payload";
 import { UiIcon } from "../components/UiIcon";
+import { copyContextText } from "../context-menu-clipboard";
 import { displayTimestamp } from "../lib";
 import type { ReceiptMutationEvidence } from "./invocation-projection";
 import type {
@@ -57,6 +64,69 @@ export function ActivityStatusMark({
       <UiIcon icon={activityCardStatusIcons[status]} size="xs" />
     </span>
   );
+}
+
+const shellActions = new Set([
+  "SHELL",
+  "SHELL_COMMAND",
+  "RUN_IN_TERMINAL",
+  "TERMINAL_SHELL",
+]);
+
+function normalizedActionKey(action: string): string {
+  return action.toUpperCase().replace(/[\s-]+/gu, "_");
+}
+
+/**
+ * Quiet per-action iconography for rows, mapped only for action families the
+ * evidence contract actually proves. Unknown actions render no kind icon
+ * rather than a misleading generic one.
+ */
+export function invocationKindIcon(
+  invocation: ToolInvocation,
+): typeof Check | undefined {
+  if (invocation.origin === "delegated") {
+    switch (invocation.kind) {
+      case "read":
+        return FileText;
+      case "search":
+        return Search;
+      case "edit":
+      case "delete":
+      case "move":
+        return FilePenLine;
+      case "execute":
+        return SquareTerminal;
+      case "fetch":
+        return Globe;
+      default:
+        return Bot;
+    }
+  }
+  const action = normalizedActionKey(invocation.action);
+  if (shellActions.has(action)) return SquareTerminal;
+  switch (action) {
+    case "READ_FILE":
+      return FileText;
+    case "WRITE_FILE":
+    case "PATCH_FILE":
+    case "CREATE_DIRECTORY":
+    case "EDIT_FILE":
+      return FilePenLine;
+    case "SEARCH_FILES":
+    case "DOOLITTLE_SESSION_SEARCH":
+      return Search;
+    case "WEB_SEARCH":
+    case "DOOLITTLE_RESEARCH":
+      return Globe;
+    case "DOOLITTLE_CONSULT_BOT":
+    case "TASKS_SPAWN_AGENT":
+      return Bot;
+    case "GENERATE_MEDIA":
+      return Image;
+    default:
+      return undefined;
+  }
 }
 
 /**
@@ -118,6 +188,8 @@ export function ActivityCardRow({
   stateText,
   durationMs,
   origin,
+  kindIcon,
+  copyOutput,
   expandable,
   selected,
   onToggle,
@@ -130,6 +202,14 @@ export function ActivityCardRow({
   stateText: string;
   durationMs?: number;
   origin?: "delegated";
+  /** Quiet per-action family icon; absent when evidence proves no known family. */
+  kindIcon?: typeof Check;
+  /**
+   * Row-level audit copy action for raw output. Presence of this object keeps
+   * the context-menu wrapper mounted across live updates (preserving row
+   * identity and focus); the item is disabled while no output is recorded.
+   */
+  copyOutput?: { text?: string };
   expandable: boolean;
   selected: boolean;
   onToggle?: () => void;
@@ -139,6 +219,11 @@ export function ActivityCardRow({
     <>
       <ActivityStatusMark status={status} />
       <span className="chat-activity-title">
+        {kindIcon ? (
+          <span aria-hidden="true" className="chat-activity-kind">
+            <UiIcon icon={kindIcon} size="xs" />
+          </span>
+        ) : null}
         <strong>{label}</strong>
         {target ? (
           <small id={`${detailId}-target`} title={target}>
@@ -165,37 +250,54 @@ export function ActivityCardRow({
       ) : null}
     </>
   );
+  const rowButton =
+    expandable && onToggle ? (
+      <button
+        aria-controls={detailId}
+        aria-describedby={
+          target ? `${detailId}-target ${detailId}-state` : `${detailId}-state`
+        }
+        aria-expanded={selected}
+        aria-label={`${selected ? "Hide" : "Show"} ${label} details`}
+        className="chat-activity-row"
+        onClick={onToggle}
+        type="button"
+      >
+        {row}
+      </button>
+    ) : (
+      <div className="chat-activity-row">{row}</div>
+    );
   return (
     <li data-step-status={status} data-tool-origin={origin}>
-      {expandable && onToggle ? (
-        <>
-          <button
-            aria-controls={detailId}
-            aria-describedby={
-              target
-                ? `${detailId}-target ${detailId}-state`
-                : `${detailId}-state`
-            }
-            aria-expanded={selected}
-            aria-label={`${selected ? "Hide" : "Show"} ${label} details`}
-            className="chat-activity-row"
-            onClick={onToggle}
-            type="button"
-          >
-            {row}
-          </button>
-          <div
-            className="chat-activity-details"
-            data-tool-detail="true"
-            hidden={!selected}
-            id={detailId}
-          >
-            {selected && renderDetail ? renderDetail() : null}
-          </div>
-        </>
+      {copyOutput ? (
+        <ContextActionMenu
+          items={[
+            {
+              id: "copy-output",
+              label: "Copy tool output",
+              disabled: copyOutput.text === undefined,
+              onSelect: () => void copyContextText(copyOutput.text ?? ""),
+            },
+          ]}
+          label={`Tool actions for ${label}`}
+          scopeKey={detailId}
+        >
+          {rowButton}
+        </ContextActionMenu>
       ) : (
-        <div className="chat-activity-row">{row}</div>
+        rowButton
       )}
+      {expandable && onToggle ? (
+        <div
+          className="chat-activity-details"
+          data-tool-detail="true"
+          hidden={!selected}
+          id={detailId}
+        >
+          {selected && renderDetail ? renderDetail() : null}
+        </div>
+      ) : null}
     </li>
   );
 }

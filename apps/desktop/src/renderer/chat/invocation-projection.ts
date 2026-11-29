@@ -353,7 +353,11 @@ export function embeddedInvocation(
       id,
       sourceIds,
     ),
-    ...(activity.error ? { error: activity.error } : {}),
+    // A recorded timeout is evidence, not a guess: surface it as the error
+    // line exactly as the legacy detail surface did.
+    ...(activity.error || details.timedOut
+      ? { error: activity.error ?? "Command timed out." }
+      : {}),
     ...(details.command ? { command: details.command } : {}),
     ...(details.exitCode !== undefined ? { exitCode: details.exitCode } : {}),
     ...(durationMs !== undefined ? { durationMs } : {}),
