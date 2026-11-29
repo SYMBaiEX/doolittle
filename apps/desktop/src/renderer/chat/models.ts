@@ -49,6 +49,141 @@ export interface DisplayMessage {
 
 export type ConversationStore = Record<string, DisplayMessage[]>;
 
+export type ChatPresentationStatus =
+  | "streaming"
+  | "complete"
+  | "stopped"
+  | "error"
+  | "waiting";
+
+export interface SourceReference {
+  id: string;
+  title: string;
+  url: string;
+  excerpt?: string;
+  publishDate?: string;
+  /** First normalized invocation that carried this source as evidence. */
+  invocationId?: string;
+}
+
+/**
+ * Renderer-owned artifact identity. Round 34 does not yet have chat artifact
+ * evidence; these fields describe only references a future additive contract
+ * may prove. The adapter must not fabricate them from file paths or output.
+ */
+export interface ArtifactReference {
+  id: string;
+  name: string;
+  kind?: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  runId?: string;
+  index?: number;
+}
+
+export type AttachmentReference = ManagedAttachmentDescriptor;
+
+export type ToolInvocationStatus =
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "unreported";
+
+export type ToolInvocationOutputBlock =
+  | { type: "text"; id: string; text: string; truncated?: boolean }
+  | { type: "markdown"; id: string; markdown: string; truncated?: boolean }
+  | {
+      type: "code";
+      id: string;
+      code: string;
+      language?: string;
+      truncated?: boolean;
+    }
+  | { type: "diff"; id: string; diff: string; truncated?: boolean }
+  | { type: "json"; id: string; json: string; truncated?: boolean }
+  | {
+      type: "console";
+      id: string;
+      stream: "stdout" | "stderr" | "output";
+      text: string;
+      truncated?: boolean;
+    }
+  | { type: "sources"; id: string; sourceIds: string[] }
+  | { type: "artifact-ref"; id: string; artifact: ArtifactReference };
+
+/**
+ * Normalized evidence for one tool/action invocation. Raw input/output are
+ * compatibility evidence for the current detail surface; typed outputBlocks
+ * are the conservative presentation projection and must only use formats
+ * proven by the source contract or by structural data shape.
+ */
+export interface ToolInvocation {
+  id: string;
+  action: string;
+  label: string;
+  target?: string;
+  status: ToolInvocationStatus;
+  evidence: "embedded" | "runtime";
+  origin?: "delegated";
+  kind?: string;
+  title?: string;
+  summary?: string;
+  inputSummary?: string;
+  input?: unknown;
+  output?: unknown;
+  outputBlocks: ToolInvocationOutputBlock[];
+  error?: string;
+  startedAt?: string;
+  updatedAt?: string;
+  durationMs?: number;
+  paths?: string[];
+  command?: string;
+  commandDetail?: string;
+  directory?: string;
+  exitCode?: number | null;
+  truncated?: boolean;
+}
+
+export type ChatPresentationPart =
+  | { type: "text"; id: string; markdown: string; streaming?: boolean }
+  | {
+      type: "reasoning";
+      id: string;
+      status: "streaming" | "complete" | "unavailable";
+      text?: string;
+    }
+  | { type: "tool-invocation"; id: string; invocation: ToolInvocation }
+  | { type: "citation"; id: string; sourceIds: string[]; label?: string }
+  | { type: "artifact"; id: string; artifact: ArtifactReference }
+  | { type: "attachment"; id: string; attachment: AttachmentReference }
+  | {
+      type: "notice";
+      id: string;
+      tone: "info" | "warning" | "error";
+      text: string;
+    };
+
+/**
+ * Renderer-boundary projection of one chat turn. `legacyContent` remains the
+ * authoritative durable/plain-text representation for copy, search, and
+ * fallback while richer evidence is normalized ephemerally from run receipts.
+ */
+export interface ChatPresentationMessage {
+  id: string;
+  runId?: string;
+  role: Role;
+  createdAt: string;
+  status: ChatPresentationStatus;
+  parts: ChatPresentationPart[];
+  attachments: ManagedAttachmentDescriptor[];
+  contextCapsule?: ChatContextMessageCapsule;
+  memoryMatch?: MemoryMatchSnapshot;
+  sources?: SourceReference[];
+  legacyContent: string;
+}
+
 export interface RunReceipt {
   latest: DesktopRunUpdate;
   events: DesktopRunUpdate[];

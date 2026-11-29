@@ -24,6 +24,7 @@ import {
   useWorkspaceRef,
   useWorkspaceState,
 } from "../session-workspace/chat-workspace-store";
+import { createChatPresentationProjector } from "./chat-presentation";
 import {
   chatFailureDisposition,
   failedResponseContent,
@@ -250,6 +251,15 @@ export function useChatRunLifecycle({
   const [runReceipts, setRunReceipts] = useWorkspaceState<RunReceiptStore>(
     RUN_RECEIPTS_STATE_KEY,
     {},
+  );
+  const presentationProjector = useWorkspaceRef(
+    "run.presentation-projector",
+    createChatPresentationProjector(),
+  );
+  const selectedPresentationMessages = useMemo(
+    () =>
+      presentationProjector.current(conversation.selectedMessages, runReceipts),
+    [conversation.selectedMessages, presentationProjector, runReceipts],
   );
   const [runConnections, setRunConnections] = useWorkspaceState<
     Record<string, "disconnected" | "reconnecting">
@@ -769,6 +779,7 @@ export function useChatRunLifecycle({
     progress,
     publishProgress,
     runReceipts,
+    selectedPresentationMessages,
     runConnection,
     cancellingRequest,
     settleRequest,
