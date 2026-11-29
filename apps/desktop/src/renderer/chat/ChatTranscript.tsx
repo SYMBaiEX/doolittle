@@ -20,6 +20,7 @@ import { TRANSCRIPT_PAGE_SIZE } from "./history-pagination";
 import { getMessageActions, MessageCopyButton } from "./MessageActions";
 import type {
   BranchMode,
+  ChatPresentationMessage,
   CopyState,
   DisplayMessage,
   RunReceiptStore,
@@ -32,6 +33,7 @@ export interface ChatTranscriptProps {
   loading: boolean;
   historyError: string;
   messages: DisplayMessage[];
+  presentationMessages: ChatPresentationMessage[];
   runReceipts: RunReceiptStore;
   progress: string;
   projectName?: string;
@@ -79,6 +81,7 @@ interface TranscriptMessageRowProps {
   copyState?: CopyState;
   forkingMessageId: string;
   message: DisplayMessage;
+  presentation: ChatPresentationMessage;
   progress?: string;
   receipt: RunReceiptStore[string] | undefined;
   speakingMessageId: string;
@@ -96,6 +99,7 @@ const TranscriptMessageRow = memo(function TranscriptMessageRow({
   copyState,
   forkingMessageId,
   message,
+  presentation,
   progress,
   receipt,
   speakingMessageId,
@@ -146,7 +150,7 @@ const TranscriptMessageRow = memo(function TranscriptMessageRow({
             onCopy={() => onCopy(message)}
           />
         }
-        message={message}
+        message={presentation}
         progress={progress}
         onRetry={
           canRetry
@@ -180,6 +184,7 @@ export function ChatTranscript({
   loading,
   historyError,
   messages,
+  presentationMessages,
   runReceipts,
   progress,
   projectName,
@@ -276,7 +281,14 @@ export function ChatTranscript({
   const canViewChanges = Boolean(onViewChanges);
   const rows = useMemo(
     () =>
-      messages.slice(firstMessageIndex).map((message) => {
+      messages.slice(firstMessageIndex).map((message, offset) => {
+        const messageIndex = firstMessageIndex + offset;
+        const presentation = presentationMessages[messageIndex];
+        if (!presentation || presentation.id !== message.id) {
+          // ChatPage projects these arrays together. A mismatched row is omitted
+          // rather than falling back to reparsing embedded legacy tool JSON here.
+          return null;
+        }
         const runId = messageRunId(message);
         return (
           <TranscriptMessageRow
@@ -291,6 +303,7 @@ export function ChatTranscript({
             forkingMessageId={forkingMessageId}
             key={message.id}
             message={message}
+            presentation={presentation}
             progress={runId && runId === activeRequest ? progress : undefined}
             receipt={runId ? runReceipts[runId] : undefined}
             speakingMessageId={speakingMessageId}
@@ -300,6 +313,7 @@ export function ChatTranscript({
       }),
     [
       messages,
+      presentationMessages,
       progress,
       firstMessageIndex,
       botName,

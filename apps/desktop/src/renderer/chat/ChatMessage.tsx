@@ -1,83 +1,24 @@
 import { parseWalletActivityReceipt } from "@doolittle/contracts/wallet-activity";
 import { AlertCircle, Bot, LoaderCircle } from "lucide-react";
-import { type ReactNode, useId, useMemo } from "react";
-import { MessageContent } from "../components/MessageContent";
-import {
-  markdownCodeFences,
-  type ParsedAgentMessage,
-  parseAgentMessage,
-} from "../components/message-output";
+import { Fragment, type ReactNode, useId, useMemo } from "react";
+import { MessageMarkdown } from "../components/message-markdown";
 import { UiIcon } from "../components/UiIcon";
 import { WalletActivityCard } from "../components/WalletActivityCard";
 import { displayTimestamp } from "../lib";
+import { ToolInvocationEvidence } from "./ChatToolInvocationEvidence";
 import { ContextCapsuleIcon, contextCapsuleLabel } from "./ContextCapsuleIcon";
 import { MessageAttachmentList } from "./MessageAttachmentList";
-import type { DisplayMessage, RunReceipt } from "./models";
+import type {
+  ChatPresentationMessage,
+  ChatPresentationPart,
+  RunReceipt,
+} from "./models";
 import { RunReceiptView } from "./RunReceiptView";
 import {
   deriveTurnActivitySummary,
   formatTurnActivitySummary,
 } from "./turn-activity-summary";
 import "./turn-activity-summary.css";
-
-const FAILURE_BOILERPLATE = [
-  /Something went wrong while I was working on that\.?/giu,
-  /Please try again,? and I(?:'|’)ll pick it back up\.?/giu,
-  /Please try again,? and I(?:'|’)ll take another pass\.?/giu,
-  /Response interrupted(?::[^\n]+)?\.?/giu,
-  /Retry to continue\.?/giu,
-];
-
-const UNFINISHED_MUTATION_FAILURE =
-  /I stopped before completing the requested workspace change\. No verified local mutation receipt was recorded \([^)]*\), so this turn was not marked complete\.?/giu;
-
-/** Keep useful partial output while removing errors already explained by the run card. */
-export function messageContentAfterReceipt(
-  message: DisplayMessage,
-  receipt?: RunReceipt,
-): string {
-  if (message.role === "user") return message.content;
-  const hasMutationFailure = UNFINISHED_MUTATION_FAILURE.test(message.content);
-  UNFINISHED_MUTATION_FAILURE.lastIndex = 0;
-  let content = message.content;
-  if (
-    !message.error &&
-    !hasMutationFailure &&
-    receipt?.latest.run.status !== "error"
-  )
-    return content;
-  const fences = markdownCodeFences(content);
-  let fence = fences.next().value;
-  let offset = 0;
-  content = content
-    .split("\n")
-    .map((line) => {
-      const start = offset;
-      offset += line.length + 1;
-      while (fence && fence.end <= start) fence = fences.next().value;
-      // Failure phrases can also appear in literal code or quoted test fixtures.
-      if ((fence && fence.start <= start) || /^(?: {4}|\t)/u.test(line))
-        return line;
-      let cleaned = line.replace(
-        UNFINISHED_MUTATION_FAILURE,
-        "No verified file change was completed.",
-      );
-      if (receipt?.latest.run.errorMessage) {
-        cleaned = cleaned.replace(receipt.latest.run.errorMessage, "");
-      }
-      if (receipt)
-        cleaned = cleaned.replace("No verified file change was completed.", "");
-      for (const pattern of FAILURE_BOILERPLATE)
-        cleaned = cleaned.replace(pattern, "");
-      return cleaned;
-    })
-    .join("\n");
-  // A partial response may contain useful code, lists or tables. Removing run
-  // boilerplate must never normalize the authored whitespace inside them.
-  return content
-    .replace(/^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/gu, "")
-    .replace(/^[ \t]{1,3}(?=\S)|[ \t]+$/gu, "");
-}
 
 export function ChatMessage({
   message,
@@ -89,7 +30,7 @@ export function ChatMessage({
   onRetry,
   onViewChanges,
 }: {
-  message: DisplayMessage;
+  message: ChatPresentationMessage;
   botName?: string;
   progress?: string;
   receipt?: RunReceipt;
@@ -102,22 +43,29 @@ export function ChatMessage({
   const timestampId = useId();
   const assistant = message.role === "assistant";
   const author = assistant ? botName : "You";
-  const visibleContent = messageContentAfterReceipt(message, receipt);
-  const parsedAgentMessage = useMemo<ParsedAgentMessage | undefined>(
-    () =>
-      assistant && visibleContent
-        ? parseAgentMessage(visibleContent)
-        : undefined,
-    [assistant, visibleContent],
+  const active = message.status === "streaming" || message.status === "waiting";
+  const textParts = message.parts.filter(
+    (part): part is Extract<ChatPresentationPart, { type: "text" }> =>
+      part.type === "text",
   );
-  const hasToolActivity = Boolean(parsedAgentMessage?.tools.length);
+  const toolParts = message.parts.filter(
+    (
+      part,
+    ): part is Extract<ChatPresentationPart, { type: "tool-invocation" }> =>
+      part.type === "tool-invocation",
+  );
+  const attachmentParts = message.parts.filter(
+    (part): part is Extract<ChatPresentationPart, { type: "attachment" }> =>
+      part.type === "attachment",
+  );
+  const hasText = textParts.some((part) => part.markdown.length > 0);
+  const invocations = toolParts.map((part) => part.invocation);
+  const hasRuntimeInvocations = invocations.some(
+    (invocation) => invocation.evidence === "runtime",
+  );
   const hasRecordedActivity = Boolean(
     receipt?.events.some((event) => event.activity),
   );
-  const renderedContent =
-    parsedAgentMessage && hasRecordedActivity && hasToolActivity
-      ? { ...parsedAgentMessage, tools: [] }
-      : (parsedAgentMessage ?? visibleContent);
   const receiptNeedsAttention = Boolean(
     receipt &&
       (receipt.latest.run.pendingApprovals > 0 ||
@@ -125,37 +73,161 @@ export function ChatMessage({
         receipt.latest.run.status === "error" ||
         receipt.latest.run.status === "cancelled"),
   );
+  const hasLocalMutations = Boolean(receipt?.latest.run.localMutations.length);
+  // Active/error/mutation runs still need receipt chrome. Settled tool-only
+  // evidence is rendered once from the normalized invocation projection rather
+  // than drawing a second receipt timeline for the same facts.
   const showRunReceipt = Boolean(
     assistant &&
       receipt &&
       (receiptNeedsAttention ||
-        message.pending ||
-        hasRecordedActivity ||
-        (!hasToolActivity &&
-          ((receipt.latest.run.status === "complete" &&
-            receipt.latest.run.observedActionCount > 0) ||
-            receipt.latest.run.localMutations.length > 0))),
+        active ||
+        hasLocalMutations ||
+        (!hasRuntimeInvocations && hasRecordedActivity)),
   );
-  const messageState =
-    receipt?.latest.run.status === "cancelled"
-      ? "stopped"
-      : message.error || receipt?.latest.run.status === "error"
-        ? "error"
-        : receipt && receipt.latest.run.pendingApprovals > 0
-          ? "waiting"
-          : message.pending
-            ? "streaming"
-            : "complete";
+  const visibleInvocations = showRunReceipt
+    ? invocations.filter((invocation) => invocation.evidence !== "runtime")
+    : invocations;
+  const walletReceipts = useMemo(
+    () =>
+      assistant
+        ? (receipt?.latest.run.walletActivities ?? []).flatMap((value) => {
+            const wallet = parseWalletActivityReceipt(value);
+            return wallet
+              ? [{ key: wallet.id ?? JSON.stringify(wallet), wallet }]
+              : [];
+          })
+        : [],
+    [assistant, receipt],
+  );
+  const hasEvidence = Boolean(
+    showRunReceipt || visibleInvocations.length || walletReceipts.length,
+  );
   const turnActivityLabel = useMemo(() => {
     const summary = deriveTurnActivitySummary(receipt);
     return summary ? formatTurnActivitySummary(summary) : "";
   }, [receipt]);
+
+  const renderedParts: ReactNode[] = [];
+  let evidenceRendered = false;
+  const pushEvidence = () => {
+    evidenceRendered = true;
+    if (!hasEvidence) return;
+    renderedParts.push(
+      // Run chrome, normalized invocation evidence, and domain cards all belong
+      // after answer text and before diagnostics in the round-34 shell order.
+      <Fragment key="evidence">
+        {receipt && showRunReceipt ? (
+          <RunReceiptView
+            botName={botName}
+            onRetry={onRetry}
+            onViewChanges={onViewChanges}
+            pending={active}
+            progress={progress}
+            receipt={receipt}
+            retryDisabled={retryDisabled}
+          />
+        ) : null}
+        {visibleInvocations.length ? (
+          <ToolInvocationEvidence
+            invocations={visibleInvocations}
+            pending={active}
+            sources={message.sources}
+          />
+        ) : null}
+        {walletReceipts.map(({ key, wallet }) => (
+          <WalletActivityCard key={key} receipt={wallet} />
+        ))}
+      </Fragment>,
+    );
+  };
+  const beginsPostTextSection = (part: ChatPresentationPart) =>
+    part.type === "tool-invocation" ||
+    part.type === "citation" ||
+    part.type === "artifact" ||
+    part.type === "attachment" ||
+    (part.type === "notice" && part.id !== "notice:replay-gap");
+  const firstAttachmentPartId = attachmentParts[0]?.id;
+
+  for (const part of message.parts) {
+    if (!evidenceRendered && beginsPostTextSection(part)) pushEvidence();
+    switch (part.type) {
+      case "text":
+        if (part.markdown) {
+          renderedParts.push(
+            <div
+              className="chat-message-text-part"
+              data-part-id={part.id}
+              data-part-type="text"
+              key={part.id}
+            >
+              <MessageMarkdown
+                pending={Boolean(part.streaming)}
+                text={part.markdown}
+              />
+            </div>,
+          );
+        }
+        break;
+      case "notice":
+        renderedParts.push(
+          <div
+            className={`chat-transcript-notice${
+              part.tone === "error" ? " chat-transcript-notice--error" : ""
+            }`}
+            data-part-id={part.id}
+            data-part-type="notice"
+            key={part.id}
+            role={part.tone === "error" ? "alert" : "status"}
+          >
+            <UiIcon icon={AlertCircle} size="sm" />
+            <span>{part.text}</span>
+            {part.id === "notice:message-error" &&
+            !showRunReceipt &&
+            onRetry ? (
+              <button
+                aria-label="Retry failed response in a new branch"
+                className="chat-transcript-command"
+                disabled={retryDisabled}
+                onClick={onRetry}
+                type="button"
+              >
+                Retry
+              </button>
+            ) : null}
+          </div>,
+        );
+        break;
+      case "tool-invocation":
+        // Contiguous invocation parts are one progressive-disclosure evidence
+        // group. Runtime rows represented by active or mutation receipts are not repeated.
+        break;
+      case "attachment":
+        if (part.id === firstAttachmentPartId) {
+          renderedParts.push(
+            <MessageAttachmentList
+              attachments={attachmentParts.map((value) => value.attachment)}
+              key="attachments"
+            />,
+          );
+        }
+        break;
+      case "citation":
+      case "artifact":
+      case "reasoning":
+        // The round-34 adapter never emits these richer parts. Their renderers
+        // belong with the future evidence contracts that actually produce them.
+        break;
+    }
+  }
+  if (!evidenceRendered) pushEvidence();
+
   return (
     <article
       aria-labelledby={`${authorId} ${timestampId}`}
       className={`chat-message ${message.role}`}
       data-message-role={message.role}
-      data-message-state={messageState}
+      data-message-state={message.status}
     >
       <header className="chat-turn-header">
         {assistant ? (
@@ -169,7 +241,7 @@ export function ChatMessage({
         <time dateTime={message.createdAt} id={timestampId}>
           {displayTimestamp(message.createdAt)}
         </time>
-        {assistant && !message.pending && turnActivityLabel ? (
+        {assistant && !active && turnActivityLabel ? (
           <span
             className="chat-turn-activity-summary"
             title={turnActivityLabel}
@@ -178,10 +250,10 @@ export function ChatMessage({
           </span>
         ) : null}
         {assistant &&
-        visibleContent &&
-        messageState === "streaming" &&
+        hasText &&
+        message.status === "streaming" &&
         !showRunReceipt &&
-        !hasToolActivity ? (
+        !toolParts.length ? (
           <span className="chat-turn-streaming">
             <UiIcon icon={LoaderCircle} size="xs" />
             Responding
@@ -189,67 +261,25 @@ export function ChatMessage({
         ) : null}
       </header>
       <div className="chat-turn-content">
-        {receipt && showRunReceipt ? (
-          <RunReceiptView
-            botName={botName}
-            onRetry={onRetry}
-            onViewChanges={onViewChanges}
-            pending={Boolean(message.pending)}
-            progress={progress}
-            receipt={receipt}
-            retryDisabled={retryDisabled}
-          />
+        {renderedParts}
+        {!attachmentParts.length && message.attachments.length ? (
+          // Compatibility fallback only. Adapter-produced rows expose
+          // attachment parts, and those parts are the single rendered source.
+          <MessageAttachmentList attachments={message.attachments} />
         ) : null}
-        {assistant &&
-          receipt?.latest.run.walletActivities?.map((value) => {
-            const wallet = parseWalletActivityReceipt(value);
-            return wallet ? (
-              <WalletActivityCard
-                key={wallet.id ?? JSON.stringify(wallet)}
-                receipt={wallet}
-              />
-            ) : null;
-          })}
-        {message.replayGap ? (
-          <p className="chat-transcript-notice" role="status">
-            <UiIcon icon={AlertCircle} size="sm" />
-            <span>Some earlier response updates expired.</span>
-          </p>
-        ) : null}
-        {visibleContent ? (
-          <MessageContent content={renderedContent} pending={message.pending} />
-        ) : message.pending && !receipt ? (
+        {!hasText && active && !receipt ? (
           <span className="chat-turn-working" role="status">
             <UiIcon icon={LoaderCircle} size="sm" />
             <span>{botName} is working</span>
           </span>
         ) : null}
-        {message.error && !showRunReceipt ? (
-          <div
-            className="chat-transcript-notice chat-transcript-notice--error"
-            role="alert"
-          >
-            <UiIcon icon={AlertCircle} size="sm" />
-            <span>Response could not be completed.</span>
-            {onRetry ? (
-              <button
-                aria-label="Retry failed response in a new branch"
-                className="chat-transcript-command"
-                disabled={retryDisabled}
-                onClick={onRetry}
-                type="button"
-              >
-                Retry
-              </button>
-            ) : null}
-          </div>
-        ) : !visibleContent &&
-          !message.pending &&
-          !showRunReceipt &&
-          assistant ? (
+        {!hasText &&
+        !active &&
+        !showRunReceipt &&
+        assistant &&
+        !toolParts.length ? (
           <p className="chat-turn-empty">No response text was returned.</p>
         ) : null}
-        <MessageAttachmentList attachments={message.attachments} />
         {message.role === "user" && message.contextCapsule ? (
           <div
             aria-label={

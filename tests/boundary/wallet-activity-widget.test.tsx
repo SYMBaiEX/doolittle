@@ -10,6 +10,7 @@ import { EventType } from "@elizaos/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChatMessage } from "../../apps/desktop/src/renderer/chat/ChatMessage";
+import { presentChatMessage } from "../../apps/desktop/src/renderer/chat/chat-presentation";
 import { historicalRunReceipt } from "../../apps/desktop/src/renderer/chat/models";
 import { WalletActivityCard } from "../../apps/desktop/src/renderer/components/WalletActivityCard";
 import { createRunProgressEvents } from "../../packages/agent/src/runtime/bootstrap/runtime/run-progress";
@@ -137,15 +138,16 @@ describe("wallet activity widget", () => {
       expect(JSON.stringify(run)).not.toContain("private-fixture");
       const receipt = historicalRunReceipt(run, []);
       expect(receipt?.latest.run.walletActivities).toHaveLength(1);
+      const display = {
+        id: "message",
+        runId: "run-first",
+        role: "assistant" as const,
+        content: "Swap prepared.",
+        createdAt: new Date().toISOString(),
+      };
       const markup = renderToStaticMarkup(
         <ChatMessage
-          message={{
-            id: "message",
-            runId: "run-first",
-            role: "assistant",
-            content: "Swap prepared.",
-            createdAt: new Date().toISOString(),
-          }}
+          message={presentChatMessage(display, receipt ?? undefined)}
           receipt={receipt ?? undefined}
           actions={null}
         />,
