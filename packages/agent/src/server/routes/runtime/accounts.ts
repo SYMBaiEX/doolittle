@@ -121,6 +121,7 @@ export async function handleRuntimeAccountRoutes(
           );
           await applyAccountPoolApiCredentials({
             activeBackend: context.services.settings.get().model.provider,
+            modelRoute: context.services.settings.get().model,
           });
           await ensureDoolittleDirectApiPlugins(context.runtime);
           return account
@@ -214,6 +215,7 @@ export async function handleRuntimeAccountRoutes(
         if (account && isDoolittleDirectApiProvider(providerId)) {
           await applyAccountPoolApiCredentials({
             activeBackend: context.services.settings.get().model.provider,
+            modelRoute: context.services.settings.get().model,
           });
         }
         return account
@@ -235,6 +237,7 @@ export async function handleRuntimeAccountRoutes(
       if (deleted && isDoolittleDirectApiProvider(providerId)) {
         await applyAccountPoolApiCredentials({
           activeBackend: context.services.settings.get().model.provider,
+          modelRoute: context.services.settings.get().model,
         });
       }
       return deleted

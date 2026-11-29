@@ -103,7 +103,7 @@ export async function buildAppContext(
   );
   const runtimeSettings = services.settings.get();
   if (!workerBot) {
-    initializeDoolittleAccountPool(config.dataDir);
+    initializeDoolittleAccountPool(config.dataDir, runtimeSettings.model);
     // The lead alone owns account selection, refresh, and the credential
     // catalog. Workers receive one approved provider grant from their host.
     if (
@@ -112,6 +112,7 @@ export async function buildAppContext(
     ) {
       await applyAccountPoolApiCredentials({
         activeBackend: runtimeSettings.model.provider,
+        modelRoute: runtimeSettings.model,
       });
     }
   }

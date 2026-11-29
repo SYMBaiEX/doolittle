@@ -6,6 +6,7 @@ import {
   configureDefaultAccountPoolSelection,
   getDefaultAccountPool,
   type Strategy,
+  selectionForProvider,
 } from "@elizaos/auth/accounts";
 import {
   type AccountCredentialRecord,
@@ -33,6 +34,8 @@ import {
   getStoredCodexCredentials,
 } from "../account-auth/store";
 
+export { configuredAccountStrategyForProvider } from "@elizaos/auth/accounts";
+
 export const ACCOUNT_POOL_PROVIDERS = [
   "openai-codex",
   "anthropic-subscription",
@@ -51,7 +54,94 @@ export type AccountPoolProvider = (typeof ACCOUNT_POOL_PROVIDERS)[number];
 export type AccountPoolStrategy = (typeof ACCOUNT_POOL_STRATEGIES)[number];
 
 const DIRECT_API_PROVIDERS = ["openai-api", "anthropic-api"] as const;
-type DirectApiProvider = (typeof DIRECT_API_PROVIDERS)[number];
+export type DirectApiProvider = (typeof DIRECT_API_PROVIDERS)[number];
+
+export const CUSTOM_OPENAI_ENDPOINT_ACCOUNT_ID = "custom-openai-endpoint";
+const OFFICIAL_OPENAI_BASE_URL = "https://api.openai.com/v1";
+
+export interface AccountPoolModelRoute {
+  provider: string;
+  baseUrl?: string;
+}
+
+function normalizeOpenAiBaseUrl(value: string): string {
+  try {
+    const url = new URL(value.trim());
+    url.pathname = url.pathname.replace(/\/+$/u, "");
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/u, "");
+  } catch {
+    return value.trim().replace(/\/+$/u, "").toLowerCase();
+  }
+}
+
+export function isCustomOpenAiEndpointBaseUrl(
+  baseUrl: string | undefined,
+): boolean {
+  const value = baseUrl?.trim();
+  return Boolean(
+    value &&
+      normalizeOpenAiBaseUrl(value) !==
+        normalizeOpenAiBaseUrl(OFFICIAL_OPENAI_BASE_URL),
+  );
+}
+
+function openAiAccountIdsExcludingCustomEndpoint(): string[] {
+  try {
+    return listProviderAccounts("openai-api", getOfficialAccountStoragePolicy())
+      .map((account) => account.id)
+      .filter((accountId) => accountId !== CUSTOM_OPENAI_ENDPOINT_ACCOUNT_ID);
+  } catch {
+    return [];
+  }
+}
+
+type AccountPoolSelectionConfiguration = NonNullable<
+  Parameters<typeof configureDefaultAccountPoolSelection>[0]
+>;
+
+function serviceRoutingForModelRoute(
+  modelRoute?: AccountPoolModelRoute,
+): AccountPoolSelectionConfiguration["serviceRouting"] {
+  if (modelRoute?.provider !== "openai") return null;
+  if (isCustomOpenAiEndpointBaseUrl(modelRoute.baseUrl)) {
+    return {
+      llmText: {
+        backend: "openai",
+        accountIds: [CUSTOM_OPENAI_ENDPOINT_ACCOUNT_ID],
+      },
+    };
+  }
+
+  return {
+    llmText: {
+      backend: "openai",
+      accountIds: openAiRouteAccountIds(modelRoute),
+    },
+  };
+}
+
+function openAiRouteAccountIds(
+  modelRoute?: AccountPoolModelRoute,
+): string[] | undefined {
+  if (
+    modelRoute?.provider === "openai" &&
+    isCustomOpenAiEndpointBaseUrl(modelRoute.baseUrl)
+  ) {
+    return [CUSTOM_OPENAI_ENDPOINT_ACCOUNT_ID];
+  }
+
+  // The SDK env projection uses a stable session-affinity key. Without an
+  // explicit non-custom candidate set, a key pinned for a third-party endpoint
+  // could remain affined after the user switches back to api.openai.com. Keep
+  // endpoint-scoped credentials out of the ordinary OpenAI pool instead of
+  // relying on selection order.
+  const accountIds = openAiAccountIdsExcludingCustomEndpoint();
+  return accountIds.length
+    ? accountIds
+    : ["__doolittle_custom_endpoint_accounts_are_route_scoped__"];
+}
 
 const MATERIALIZED_API_ENV_KEYS = [
   "OPENAI_API_KEY",
@@ -60,6 +150,7 @@ const MATERIALIZED_API_ENV_KEYS = [
 ] as const;
 type MaterializedApiEnvKey = (typeof MATERIALIZED_API_ENV_KEYS)[number];
 let projectedAccountApiBackend: string | undefined;
+let configuredAccountPoolModelRoute: AccountPoolModelRoute | undefined;
 const materializedApiEnv = new Map<
   MaterializedApiEnvKey,
   { value: string; previous?: string }
@@ -140,8 +231,14 @@ function readStrategies(): Partial<
   );
 }
 
-function configurePoolSelection(): void {
-  configureDefaultAccountPoolSelection({ accountStrategies: readStrategies() });
+function configurePoolSelection(modelRoute?: AccountPoolModelRoute): void {
+  if (modelRoute) configuredAccountPoolModelRoute = modelRoute;
+  configureDefaultAccountPoolSelection({
+    accountStrategies: readStrategies(),
+    serviceRouting: serviceRoutingForModelRoute(
+      configuredAccountPoolModelRoute,
+    ),
+  });
 }
 
 function readStrategy(providerId: AccountPoolProvider): AccountPoolStrategy {
@@ -442,7 +539,10 @@ export function importLegacyDoolittleAccounts(): number {
 }
 
 /** Install SDK routing at boot without opening or migrating saved credentials. */
-export function initializeDoolittleAccountPool(dataDir?: string): AccountPool {
+export function initializeDoolittleAccountPool(
+  dataDir?: string,
+  modelRoute?: AccountPoolModelRoute,
+): AccountPool {
   // The official storage helpers resolve ELIZA_HOME themselves. Bind it once
   // before the first SDK call so pool metadata and credentials share
   // Doolittle's configured data root, while respecting an operator override.
@@ -451,21 +551,39 @@ export function initializeDoolittleAccountPool(dataDir?: string): AccountPool {
     process.env.ELIZA_HOME ??= dataDir;
     process.env.ELIZA_STATE_DIR ??= process.env.ELIZA_HOME;
   }
-  configurePoolSelection();
+  configurePoolSelection(modelRoute);
   const pool = getDefaultAccountPool();
   return pool;
 }
 
+type ApplyAccountPoolApiCredentialsOptions = Parameters<
+  typeof applyOfficialAccountPoolApiCredentials
+>[0] & {
+  modelRoute?: AccountPoolModelRoute;
+};
+
 /** Apply the official SDK account-pool API credential bridge. */
 export function applyAccountPoolApiCredentials(
-  options: Parameters<typeof applyOfficialAccountPoolApiCredentials>[0] = {},
+  options: ApplyAccountPoolApiCredentialsOptions = {},
 ): Promise<void> {
   clearMaterializedAccountPoolApiCredentials();
+  const { modelRoute, ...officialOptions } = options;
+  if (modelRoute) configuredAccountPoolModelRoute = modelRoute;
+  const selectionOptions = {
+    ...officialOptions,
+    accountStrategies: {
+      ...readStrategies(),
+      ...(officialOptions.accountStrategies ?? {}),
+    },
+    serviceRouting:
+      officialOptions.serviceRouting ??
+      serviceRoutingForModelRoute(configuredAccountPoolModelRoute),
+  };
 
   const previous = Object.fromEntries(
     MATERIALIZED_API_ENV_KEYS.map((key) => [key, process.env[key]]),
   ) as Record<MaterializedApiEnvKey, string | undefined>;
-  return applyOfficialAccountPoolApiCredentials(options).then(() => {
+  return applyOfficialAccountPoolApiCredentials(selectionOptions).then(() => {
     projectedAccountApiBackend = options.activeBackend ?? undefined;
     for (const key of MATERIALIZED_API_ENV_KEYS) {
       const value = process.env[key];
@@ -506,6 +624,75 @@ export function clearMaterializedAccountPoolApiCredentials(): void {
 
 export function getDoolittleAccountPool(): AccountPool {
   return getDefaultAccountPool();
+}
+
+export interface DirectApiCredentialResolution {
+  source: "pool" | "none" | "unavailable";
+  accountId?: string;
+  apiKey?: string;
+  error?: string;
+}
+
+/**
+ * Dry-run the same pool authority used by the SDK environment projection and
+ * resolve the selected direct key without stamping usage or session affinity.
+ * `none` means the provider has no linked accounts, so bootstrap configuration
+ * may still be authoritative. `unavailable` is fail-closed: a configured pool
+ * must not fall through to a stale bootstrap key merely because selection or
+ * credential resolution failed.
+ */
+export async function resolveDoolittleDirectApiCredential(
+  providerId: DirectApiProvider,
+  pool = getDoolittleAccountPool(),
+  modelRoute?: AccountPoolModelRoute,
+): Promise<DirectApiCredentialResolution> {
+  try {
+    const accounts = listProviderAccounts(
+      providerId,
+      getOfficialAccountStoragePolicy(),
+    );
+    if (!accounts.length) return { source: "none" };
+    const selection = selectionForProvider(providerId);
+    const effectiveModelRoute = modelRoute ?? configuredAccountPoolModelRoute;
+    const routeAccountIds =
+      providerId === "openai-api"
+        ? openAiRouteAccountIds(effectiveModelRoute)
+        : undefined;
+    const accountIds = routeAccountIds ?? selection.accountIds;
+    const selected = pool.selectionState(
+      providerId,
+      selection.strategy ?? "priority",
+      {
+        ...(accountIds ? { accountIds } : {}),
+      },
+    );
+    if (!selected.activeAccountId) {
+      return {
+        source: "unavailable",
+        error: "No enabled direct API account is selectable.",
+      };
+    }
+    const apiKey = await getAccessToken(providerId, selected.activeAccountId, {
+      storagePolicy: getOfficialAccountStoragePolicy(),
+    });
+    if (!apiKey) {
+      return {
+        source: "unavailable",
+        accountId: selected.activeAccountId,
+        error: "The selected direct API account could not produce a key.",
+      };
+    }
+    return {
+      source: "pool",
+      accountId: selected.activeAccountId,
+      apiKey,
+    };
+  } catch {
+    return {
+      source: "unavailable",
+      error: "Saved direct API accounts could not be read.",
+    };
+  }
 }
 
 export function isAccountPoolProvider(

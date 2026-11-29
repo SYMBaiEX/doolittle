@@ -26,7 +26,7 @@ function flowHarness(options: { needsCodeSubmission?: boolean } = {}) {
       return true;
     }),
   };
-  return { flows, handle, submitted };
+  return { flows, handle, listeners, submitted };
 }
 
 function controller(
@@ -89,4 +89,69 @@ it("surfaces the underlying cause when the flow cannot start", async () => {
   const state = await instance.start("codex");
   expect(state.phase).toBe("failed");
   expect(state.message).toContain("EADDRINUSE");
+});
+
+it("explains how to recover the Codex localhost callback manually", async () => {
+  const harness = flowHarness();
+  const instance = controller(harness.flows);
+  const state = await instance.start("codex");
+  expect(state.phase).toBe("waiting");
+  expect(state.message).toContain("copy the full callback URL");
+  expect(state.message).toContain("Use copied code");
+});
+
+it("surfaces terminal OAuth detail without echoing callback secrets", async () => {
+  const harness = flowHarness();
+  const instance = controller(harness.flows);
+  await instance.start("codex");
+  for (const listener of harness.listeners) {
+    listener({
+      sessionId: "session-one",
+      providerId: "openai-codex",
+      status: "error",
+      needsCodeSubmission: true,
+      startedAt: 1,
+      error:
+        "State mismatch for http://localhost:1455/auth/callback?code=secret-code&state=secret-state",
+    });
+  }
+  const state = instance.getState("codex");
+  expect(state.phase).toBe("failed");
+  expect(state.message).toContain("State mismatch");
+  expect(state.message).not.toContain("secret-code");
+  expect(state.message).not.toContain("secret-state");
+});
+
+it("uses actionable timeout copy instead of stale upstream duration text", async () => {
+  const harness = flowHarness();
+  const instance = controller(harness.flows);
+  await instance.start("codex");
+  for (const listener of harness.listeners) {
+    listener({
+      sessionId: "session-one",
+      providerId: "openai-codex",
+      status: "timeout",
+      needsCodeSubmission: true,
+      startedAt: 1,
+      error: "OAuth flow timed out after 5 minutes",
+    });
+  }
+  const state = instance.getState("codex");
+  expect(state.phase).toBe("failed");
+  expect(state.message).toContain("timed out before authorization completed");
+  expect(state.message).not.toContain("5 minutes");
+});
+
+it("surfaces the underlying cause when the browser cannot open", async () => {
+  const harness = flowHarness();
+  const instance = new ProviderAuthController({
+    openExternal: vi.fn(async () => {
+      throw new Error("no default browser is available");
+    }),
+    readClipboardText: () => "",
+    flows: harness.flows as never,
+  });
+  const state = await instance.start("codex");
+  expect(state.phase).toBe("failed");
+  expect(state.message).toContain("no default browser");
 });

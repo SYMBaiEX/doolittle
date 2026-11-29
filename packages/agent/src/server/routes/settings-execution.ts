@@ -423,6 +423,7 @@ export async function handleSettingsExecutionRoutes(
         syncProviderSettings(context, next);
         await applyAccountPoolApiCredentials({
           activeBackend: next.model.provider,
+          modelRoute: next.model,
         });
       }
       return next;
