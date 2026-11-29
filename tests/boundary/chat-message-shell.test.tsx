@@ -182,15 +182,17 @@ it("composes normalized parts in canonical order without exposing embedded event
     if (element instanceof HTMLElement && element.dataset.partType) {
       return `${element.dataset.partType}:${element.dataset.partId}`;
     }
+    if (element.classList.contains("chat-source-tray")) return "source-tray";
     if (element.classList.contains("chat-activity")) return "evidence";
     if (element.classList.contains("chat-message-attachments"))
       return "attachments";
     return element.tagName.toLowerCase();
   });
 
-  expect(order.slice(0, 5)).toEqual([
+  expect(order.slice(0, 6)).toEqual([
     "notice:notice:replay-gap",
     "text:assistant-text",
+    "source-tray",
     "evidence",
     "notice:notice:message-error",
     "attachments",
@@ -226,6 +228,34 @@ it("renders typed legacy evidence through the normalized invocation shell", () =
   expect(host.textContent).toContain("Doolittle docs");
   expect(host.textContent).toContain("example.com");
   expect(host.textContent).not.toContain("tool_call");
+});
+
+it("exposes turn-level web sources in a disclosure without inventing inline citations", () => {
+  draw(message({ content: `Answer text.\n\n${embeddedWebSearchEvents()}` }));
+
+  const trigger = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Show 1 source from web search evidence"]',
+  );
+  if (!trigger) throw new Error("Source tray disclosure is missing.");
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(
+    host.querySelector(".chat-source-tray-panel")?.hasAttribute("hidden"),
+  ).toBe(true);
+  expect(host.querySelector(".chat-source-tray a")).toBeNull();
+
+  act(() => trigger.click());
+
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  const link = host.querySelector<HTMLAnchorElement>(
+    ".chat-source-tray-panel a",
+  );
+  expect(link?.href).toBe("https://example.com/docs");
+  expect(link?.textContent).toContain("Doolittle docs");
+  expect(link?.textContent).toContain("example.com");
+  expect(host.querySelector(".chat-source-tray-panel")?.textContent).toContain(
+    "Documentation excerpt.",
+  );
+  expect(host.querySelector("[data-citation]")).toBeNull();
 });
 
 it("uses normalized runtime evidence for a settled tool-only run without a duplicate receipt", () => {
