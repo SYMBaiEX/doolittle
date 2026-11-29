@@ -25,10 +25,14 @@ it("admits only explicit HTTP(S) URLs for images and tool evidence", () => {
   expect(safeHttpMessageUrl(" https://example.com/image.png ")).toBe(
     "https://example.com/image.png",
   );
+  expect(
+    safeHttpMessageUrl("https://user:pass@example.com/private"),
+  ).toBeNull();
   const results = [
     { url: "javascript:alert(1)" },
     { url: "file:///Users/private/notes" },
     { url: "//example.com/relative" },
+    { url: "https://user@example.com/credentialed" },
     { url: "https://example.com/result" },
   ];
 

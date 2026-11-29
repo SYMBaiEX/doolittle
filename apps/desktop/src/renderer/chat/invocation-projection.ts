@@ -1,5 +1,6 @@
 import type { RunToolActivity } from "@doolittle/contracts/run";
 import {
+  safeHttpMessageUrl,
   formatToolPayload,
   type ToolActivity,
   type ToolActivityStatus,
@@ -241,6 +242,56 @@ export function createSourceCollector() {
 
 export type SourceCollector = ReturnType<typeof createSourceCollector>;
 
+function sourceDisplayText(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const cleaned = value.replace(/\s+/gu, " ").trim();
+  if (!cleaned) return undefined;
+  return cleaned.length <= limit
+    ? cleaned
+    : `${cleaned.slice(0, limit - 1).trimEnd()}…`;
+}
+
+/**
+ * Admit structured source metadata projected by the runtime. Persisted activity
+ * is still treated as untrusted JSON here: URLs and field shapes are validated
+ * before they join the same collector as legacy embedded search evidence.
+ */
+function runtimeActivitySourceResults(
+  activity: RunToolActivity | undefined,
+): WebSearchResult[] {
+  const input: unknown = (activity as { sources?: unknown } | undefined)
+    ?.sources;
+  if (!Array.isArray(input)) return [];
+  return input.flatMap((candidate) => {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
+      return [];
+    const record = candidate as Record<string, unknown>;
+    const url =
+      typeof record.url === "string" ? safeHttpMessageUrl(record.url) : null;
+    if (!url) return [];
+    const title = sourceDisplayText(record.title, 180) ?? url;
+    const excerpt = sourceDisplayText(record.excerpt, 480);
+    const publishDate = sourceDisplayText(record.publishDate, 80);
+    return [
+      {
+        title,
+        url,
+        ...(excerpt ? { excerpt } : {}),
+        ...(publishDate ? { publishDate } : {}),
+      },
+    ];
+  });
+}
+
+function runtimeWebSearchResults(
+  activity: RunToolActivity | undefined,
+): WebSearchResult[] {
+  return [
+    ...runtimeActivitySourceResults(activity),
+    ...webSearchResults(activity?.output),
+  ];
+}
+
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
@@ -370,7 +421,7 @@ export function runtimeInvocation(
       }
     : undefined;
   const details = extraction ? toolActivityDetails(extraction) : undefined;
-  const sourceIds = sources.add(webSearchResults(activity?.output), id);
+  const sourceIds = sources.add(runtimeWebSearchResults(activity), id);
   const settlement = completionEvidence(item);
   return {
     id,

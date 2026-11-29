@@ -14,6 +14,7 @@ import type {
   RunReceipt,
 } from "./models";
 import { RunReceiptView } from "./RunReceiptView";
+import { SourceTray } from "./SourceTray";
 import {
   deriveTurnActivitySummary,
   formatTurnActivitySummary,
@@ -100,8 +101,12 @@ export function ChatMessage({
         : [],
     [assistant, receipt],
   );
+  const sourceReferences = assistant ? (message.sources ?? []) : [];
   const hasEvidence = Boolean(
-    showRunReceipt || visibleInvocations.length || walletReceipts.length,
+    sourceReferences.length ||
+      showRunReceipt ||
+      visibleInvocations.length ||
+      walletReceipts.length,
   );
   const turnActivityLabel = useMemo(() => {
     const summary = deriveTurnActivitySummary(receipt);
@@ -117,6 +122,9 @@ export function ChatMessage({
       // Run chrome, normalized invocation evidence, and domain cards all belong
       // after answer text and before diagnostics in the round-34 shell order.
       <Fragment key="evidence">
+        {sourceReferences.length ? (
+          <SourceTray sources={sourceReferences} />
+        ) : null}
         {receipt && showRunReceipt ? (
           <RunReceiptView
             botName={botName}

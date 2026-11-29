@@ -159,6 +159,61 @@ function runtimeShellReceipt(): RunReceipt {
   return receipt([started, completed, terminal], terminal);
 }
 
+function runtimeWebSearchReceipt(): RunReceipt {
+  const started = update(
+    "action-started",
+    {
+      status: "acting",
+      activeAction: "WEB_SEARCH",
+      observedActionCount: 1,
+      updatedAt: "2026-11-20T10:00:10.000Z",
+      endedAt: undefined,
+      terminalReason: undefined,
+    },
+    {
+      id: "search-runtime",
+      action: "WEB_SEARCH",
+      phase: "running",
+    },
+  );
+  const completed = update(
+    "action-completed",
+    {
+      status: "acting",
+      activeAction: undefined,
+      lastAction: "WEB_SEARCH",
+      observedActionCount: 1,
+      updatedAt: "2026-11-20T10:00:12.000Z",
+      endedAt: undefined,
+      terminalReason: undefined,
+    },
+    {
+      id: "search-runtime",
+      action: "WEB_SEARCH",
+      phase: "completed",
+      durationMs: 900,
+      sources: [
+        {
+          title: "Runtime docs",
+          url: "https://example.com/docs",
+          excerpt: "Runtime documentation excerpt.",
+          publishDate: "2026-11-01",
+        },
+        {
+          title: "Runtime reference",
+          url: "https://reference.example/guide",
+        },
+      ],
+    },
+  );
+  const terminal = update("completed", {
+    status: "complete",
+    observedActionCount: 1,
+    updatedAt: "2026-11-20T10:00:13.000Z",
+  });
+  return receipt([started, completed, terminal], terminal);
+}
+
 describe("chat presentation adapter", () => {
   it("keeps a plain user message compatible while exposing text and attachment parts", () => {
     const presentation = presentChatMessage(
@@ -219,6 +274,47 @@ describe("chat presentation adapter", () => {
         title: "Doolittle docs",
         url: "https://example.com/docs",
         invocationId: "search-1",
+      }),
+    ]);
+    expect(presentation.parts.some((part) => part.type === "citation")).toBe(
+      false,
+    );
+  });
+
+  it("uses structured runtime web-source evidence without inventing claim citations", () => {
+    const presentation = presentChatMessage(
+      message({ content: "Answer with sources." }),
+      runtimeWebSearchReceipt(),
+    );
+
+    expect(presentation.sources).toEqual([
+      expect.objectContaining({
+        title: "Runtime docs",
+        url: "https://example.com/docs",
+        excerpt: "Runtime documentation excerpt.",
+        publishDate: "2026-11-01",
+        invocationId: "search-runtime",
+      }),
+      expect.objectContaining({
+        title: "Runtime reference",
+        url: "https://reference.example/guide",
+        invocationId: "search-runtime",
+      }),
+    ]);
+    const invocation = toolParts(presentation)[0]?.invocation;
+    expect(invocation).toMatchObject({
+      id: "search-runtime",
+      action: "WEB_SEARCH",
+      evidence: "runtime",
+      status: "completed",
+    });
+    expect(invocation?.outputBlocks).toEqual([
+      expect.objectContaining({
+        type: "sources",
+        sourceIds: [
+          presentation.sources?.[0]?.id,
+          presentation.sources?.[1]?.id,
+        ],
       }),
     ]);
     expect(presentation.parts.some((part) => part.type === "citation")).toBe(
