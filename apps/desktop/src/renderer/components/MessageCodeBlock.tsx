@@ -42,8 +42,11 @@ const LANGUAGE_LABELS: Record<string, string> = {
   javascript: "JavaScript",
   json: "JSON",
   jsx: "JSX",
+  latex: "LaTeX source",
   markdown: "Markdown",
+  math: "Math source",
   md: "Markdown",
+  mermaid: "Mermaid source",
   plaintext: "Text",
   python: "Python",
   rust: "Rust",
@@ -250,10 +253,10 @@ export function MessageCodeBlock({
             <WrapText aria-hidden="true" size={15} />
           </button>
           <button
-            aria-label="Copy code"
+            aria-label={incomplete ? "Copy partial code" : "Copy code"}
             disabled={!code}
             onClick={() => void copyContextText(code)}
-            title="Copy code"
+            title={incomplete ? "Copy partial code" : "Copy code"}
             type="button"
           >
             <Clipboard aria-hidden="true" size={14} />

@@ -1,8 +1,8 @@
 import { type ComponentProps, useState } from "react";
 import {
+  defaultComponents,
   Streamdown,
   type StreamdownProps,
-  type UrlTransform,
 } from "streamdown";
 import { MessageMarkdownCode } from "./MessageCodeBlock";
 import { safeHttpMessageUrl } from "./message-output";
@@ -14,12 +14,23 @@ import "./message-content.css";
  * control set, link safety and URL sanitization, so a surface can never drift
  * into a less-safe or less-capable rendering of the same authored markdown.
  */
-export const safeMessageUrl: UrlTransform = (url, key) =>
-  key === "src"
-    ? safeHttpMessageUrl(url)
-    : /^(?:#|https?:|mailto:)/iu.test(url.trim())
-      ? url
-      : null;
+export function safeMessageUrl(url: string, key: string): string | null {
+  if (key === "src") return safeHttpMessageUrl(url);
+  return /^(?:#|https?:|mailto:)/iu.test(url.trim()) ? url.trim() : null;
+}
+
+type MessageLinkProps = ComponentProps<typeof defaultComponents.a>;
+
+function MessageLink({ href, node, ...props }: MessageLinkProps) {
+  const fragment = typeof href === "string" ? href.trim() : "";
+  // Footnotes and other same-document references must navigate locally rather
+  // than opening the external-link safety modal in a new browsing context.
+  if (fragment.startsWith("#") && safeMessageUrl(fragment, "href")) {
+    const { rel: _rel, target: _target, ...anchorProps } = props;
+    return <a {...anchorProps} data-streamdown="link" href={fragment} />;
+  }
+  return <defaultComponents.a {...props} href={href} node={node} />;
+}
 
 function MessageImage({
   alt,
@@ -52,6 +63,7 @@ function MessageImage({
 }
 
 const MARKDOWN_COMPONENTS: StreamdownProps["components"] = {
+  a: MessageLink,
   code: MessageMarkdownCode,
   img: MessageImage,
 };

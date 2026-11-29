@@ -101,7 +101,7 @@ describe("desktop source in chat", () => {
       "+const updated = 2;",
     );
     expect(host.querySelector("figure")?.textContent).toContain("Streaming");
-    await act(async () => button("Copy code").click());
+    await act(async () => button("Copy partial code").click());
     expect(writeText).toHaveBeenCalledWith(patch);
   });
 
@@ -120,5 +120,102 @@ describe("desktop source in chat", () => {
     expect(
       await highlightMessageCode(source, "unknown-language"),
     ).toBeUndefined();
+  });
+
+  it("renders GFM tables, task lists, strikethrough, autolinks, and footnotes", () => {
+    const markdown = [
+      "- [x] finished",
+      "- [ ] pending",
+      "",
+      "A note.[^1] ~~removed~~ https://example.com",
+      "",
+      "[^1]: footnote text",
+      "",
+      "| Feature | Status |",
+      "| --- | --- |",
+      "| Tables | Ready |",
+    ].join("\n");
+    act(() => root.render(<MessageContent content={markdown} />));
+
+    const taskList = host.querySelector("ul.contains-task-list");
+    const boxes = Array.from(
+      taskList?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ??
+        [],
+    );
+    expect(boxes).toHaveLength(2);
+    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
+    expect(boxes.every((box) => box.disabled)).toBe(true);
+    expect(host.querySelector("del")?.textContent).toBe("removed");
+    expect(
+      Array.from(host.querySelectorAll('[data-streamdown="link"]')).some(
+        (link) => link.textContent === "https://example.com",
+      ),
+    ).toBe(true);
+
+    const reference = host.querySelector<HTMLAnchorElement>(
+      'a[href="#user-content-fn-1"]',
+    );
+    const backref = host.querySelector<HTMLAnchorElement>(
+      'a[href="#user-content-fnref-1"]',
+    );
+    expect(reference?.textContent).toBe("1");
+    expect(reference?.target).toBe("");
+    expect(backref?.target).toBe("");
+    expect(host.querySelector("section.footnotes")?.textContent).toContain(
+      "footnote text",
+    );
+
+    expect(host.querySelector("th")?.textContent).toBe("Feature");
+    expect(host.querySelector("td")?.textContent).toBe("Tables");
+    expect(host.querySelector('button[title="Copy table"]')).not.toBeNull();
+  });
+
+  it("keeps unsafe links inert while allowing same-document references", () => {
+    act(() =>
+      root.render(
+        <MessageContent
+          content={
+            "[safe](https://example.com) [injected](javascript:alert(1)) [local](#details)"
+          }
+        />,
+      ),
+    );
+
+    expect(host.querySelector('a[href^="javascript:"]')).toBeNull();
+    expect(host.innerHTML).not.toContain("javascript:");
+    expect(host.textContent).toContain("injected");
+    expect(
+      Array.from(host.querySelectorAll('[data-streamdown="link"]')).some(
+        (link) => link.textContent === "safe",
+      ),
+    ).toBe(true);
+    const local = host.querySelector<HTMLAnchorElement>(
+      'a[href="#user-content-details"]',
+    );
+    expect(local?.textContent).toBe("local");
+    expect(local?.target).toBe("");
+  });
+
+  it("labels Mermaid and math fences honestly as source while the optional renderers are absent", () => {
+    const markdown = [
+      "```mermaid",
+      "graph TD; A-->B;",
+      "```",
+      "",
+      "```math",
+      "x^2 + y^2 = z^2",
+      "```",
+    ].join("\n");
+    act(() => root.render(<MessageContent content={markdown} />));
+
+    const mermaid = host.querySelector('figure[data-language="mermaid"]');
+    expect(mermaid?.textContent).toContain("Mermaid source");
+    expect(mermaid?.querySelector("code")?.textContent).toBe(
+      "graph TD; A-->B;",
+    );
+    expect(mermaid?.querySelector('[data-streamdown="mermaid"]')).toBeNull();
+    const math = host.querySelector('figure[data-language="math"]');
+    expect(math?.textContent).toContain("Math source");
+    expect(math?.querySelector("code")?.textContent).toBe("x^2 + y^2 = z^2");
   });
 });

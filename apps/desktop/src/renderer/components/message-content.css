@@ -78,6 +78,56 @@
   margin-block: 0.2em;
 }
 
+/* GFM task lists already expose semantic checkbox state; remove the redundant
+ * list bullet and keep the disabled control quiet but legible. */
+.chat-message-prose ul.contains-task-list {
+  padding-inline-start: 1.15em;
+  list-style-type: none;
+}
+
+.chat-message-prose li.task-list-item {
+  padding-inline-start: 0;
+}
+
+.chat-message-prose li.task-list-item input[type="checkbox"] {
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  margin: 0 0.42em 0 0.1em;
+  accent-color: var(--accent-text);
+  vertical-align: -0.08em;
+}
+
+.chat-message-prose li.task-list-item input[type="checkbox"]:disabled {
+  opacity: 0.78;
+}
+
+.chat-message-prose sup {
+  font-size: 0.74em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.chat-message-prose .footnotes {
+  margin-block-start: 1.35em;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.65em;
+  color: var(--text-soft);
+  font-size: 0.88em;
+}
+
+.chat-message-prose .footnotes ol {
+  margin-block: 0.3em;
+}
+
+.chat-message-prose .footnotes li {
+  padding-block: 0.12em;
+}
+
+.chat-message-prose .data-footnote-backref {
+  margin-inline-start: 0.28em;
+  text-decoration: none;
+}
+
 .chat-message-prose [data-streamdown="link"] {
   display: inline;
   border: 0;
