@@ -1,9 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { configuredAccountStrategyForProvider } from "@elizaos/auth/accounts";
+import type { EnvConfig } from "@doolittle/agent/types";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { EnvConfig } from "../../packages/agent/src/types/index";
 
 const root = mkdtempSync(join(tmpdir(), "doolittle-custom-endpoint-pool-"));
 const customBaseUrl = "https://proxy.example.com/v1";
@@ -20,7 +19,7 @@ const previousEnv = Object.fromEntries(
   envKeys.map((key) => [key, process.env[key]]),
 ) as Record<(typeof envKeys)[number], string | undefined>;
 
-let accountPool: typeof import("../../packages/agent/src/runtime/native/account-pool/index");
+let accountPool: typeof import("@doolittle/agent/runtime/native/account-pool");
 let models: typeof import("../../packages/agent/src/server/routes/runtime/models");
 let directApi: typeof import("../../packages/agent/src/runtime/linked-provider-accounts/direct-api");
 
@@ -63,9 +62,7 @@ beforeAll(async () => {
   delete process.env.OPENAI_API_KEY;
   delete process.env.ANTHROPIC_API_KEY;
   delete process.env.OPENAI_BASE_URL;
-  accountPool = await import(
-    "../../packages/agent/src/runtime/native/account-pool/index"
-  );
+  accountPool = await import("@doolittle/agent/runtime/native/account-pool");
   models = await import(
     "../../packages/agent/src/server/routes/runtime/models"
   );
@@ -227,5 +224,7 @@ it("preserves configured pool strategies across credential projection", async ()
     activeBackend: "openai",
     modelRoute: { provider: "openai", baseUrl: customBaseUrl },
   });
-  expect(configuredAccountStrategyForProvider("openai-api")).toBe("least-used");
+  expect(accountPool.configuredAccountStrategyForProvider("openai-api")).toBe(
+    "least-used",
+  );
 });

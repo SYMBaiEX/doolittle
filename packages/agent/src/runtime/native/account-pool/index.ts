@@ -34,6 +34,8 @@ import {
   getStoredCodexCredentials,
 } from "../account-auth/store";
 
+export { configuredAccountStrategyForProvider } from "@elizaos/auth/accounts";
+
 export const ACCOUNT_POOL_PROVIDERS = [
   "openai-codex",
   "anthropic-subscription",
