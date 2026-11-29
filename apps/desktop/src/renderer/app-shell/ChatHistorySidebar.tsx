@@ -15,6 +15,7 @@ import {
   Pin,
 } from "lucide-react";
 import {
+  type KeyboardEvent,
   type ReactNode,
   useId,
   useLayoutEffect,
@@ -59,7 +60,14 @@ interface ChatHistoryProjectGroup {
   sessions: SessionSummary[];
 }
 
-const RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+interface ChatHistoryDateGroup {
+  id: "today" | "yesterday" | "previous-7-days" | "older" | "undated";
+  title: string;
+  sessions: SessionSummary[];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RECENT_WINDOW_MS = 7 * DAY_MS;
 const COLLAPSE_STORAGE_KEY = "doolittle.desktop.chat-history.collapsed.v1";
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -71,8 +79,8 @@ function loadCollapsed(): Set<string> {
     const stored: unknown = JSON.parse(
       localStorage.getItem(COLLAPSE_STORAGE_KEY) ?? "[]",
     );
-    if (Array.isArray(stored))
-      return new Set(
+    if (Array.isArray(stored)) {
+      const collapsed = new Set(
         stored
           .filter(
             (key): key is string =>
@@ -80,6 +88,13 @@ function loadCollapsed(): Set<string> {
           )
           .slice(0, 500),
       );
+      // Preserve the intent of pre-date-bucket preferences. The old rolling
+      // Recent bucket maps to the remaining rolling seven-day bucket, while
+      // General held older direct conversations.
+      if (collapsed.delete("recent")) collapsed.add("previous-7-days");
+      if (collapsed.delete("general")) collapsed.add("older");
+      return collapsed;
+    }
   } catch {
     // Collapsing remains available for the current window.
   }
@@ -105,6 +120,29 @@ function projectName(
     : "General";
 }
 
+function startOfLocalDay(time: number): number {
+  const date = new Date(time);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function dateGroupId(time: number, now: number): ChatHistoryDateGroup["id"] {
+  if (!Number.isFinite(time) || time <= 0) return "undated";
+  const today = startOfLocalDay(now);
+  if (time >= today) return "today";
+  if (time >= today - DAY_MS) return "yesterday";
+  if (time >= now - RECENT_WINDOW_MS) return "previous-7-days";
+  return "older";
+}
+
+const DATE_GROUP_TITLES: Record<ChatHistoryDateGroup["id"], string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  "previous-7-days": "Previous 7 days",
+  older: "Older",
+  undated: "Undated",
+};
+
 function partitionHistory(
   sessions: readonly SessionSummary[],
   projects: ReadonlyMap<string, ChatHistoryProject>,
@@ -115,8 +153,7 @@ function partitionHistory(
     .map((session) => ({ session, time: activityTime(session) }))
     .sort((left, right) => right.time - left.time);
   const pinned: SessionSummary[] = [];
-  const recent: SessionSummary[] = [];
-  const general: SessionSummary[] = [];
+  const dateSessions = new Map<ChatHistoryDateGroup["id"], SessionSummary[]>();
   const projectGroups = new Map<string, ChatHistoryProjectGroup>();
   const seen = new Set<string>();
 
@@ -137,10 +174,11 @@ function partitionHistory(
         projectGroups.set(session.projectId, group);
       }
       group.sessions.push(session);
-    } else if (time >= now - RECENT_WINDOW_MS) {
-      recent.push(session);
     } else {
-      general.push(session);
+      const groupId = dateGroupId(time, now);
+      const group = dateSessions.get(groupId) ?? [];
+      group.push(session);
+      dateSessions.set(groupId, group);
     }
   }
 
@@ -149,7 +187,22 @@ function partitionHistory(
       Number(left.archived) - Number(right.archived) ||
       left.name.localeCompare(right.name),
   );
-  return { pinned, projects: sortedProjects, recent, general, now };
+  const dateGroups = (
+    [
+      "today",
+      "yesterday",
+      "previous-7-days",
+      "older",
+      "undated",
+    ] satisfies ChatHistoryDateGroup["id"][]
+  )
+    .map((id) => ({
+      id,
+      title: DATE_GROUP_TITLES[id],
+      sessions: dateSessions.get(id) ?? [],
+    }))
+    .filter((group) => group.sessions.length > 0);
+  return { pinned, projects: sortedProjects, dateGroups, now };
 }
 
 function HistoryDisclosure({
@@ -326,6 +379,59 @@ function ChatHistoryRow({
   );
 }
 
+function historyNavigationControl(
+  target: EventTarget | null,
+): HTMLButtonElement | null {
+  if (!(target instanceof Element)) return null;
+  const direct = target.closest<HTMLButtonElement>(
+    ".chat-history-disclosure, .chat-history-row-open",
+  );
+  if (direct) return direct;
+  return (
+    target
+      .closest(".chat-history-row")
+      ?.querySelector<HTMLButtonElement>(".chat-history-row-open") ?? null
+  );
+}
+
+function handleHistoryKeyDown(event: KeyboardEvent<HTMLElement>) {
+  if (event.defaultPrevented) return;
+  const current = historyNavigationControl(event.target);
+  if (!current) return;
+
+  if (
+    (event.key === "ArrowRight" || event.key === "ArrowLeft") &&
+    current.classList.contains("chat-history-disclosure")
+  ) {
+    const expanded = current.getAttribute("aria-expanded") === "true";
+    if (
+      (event.key === "ArrowRight" && !expanded) ||
+      (event.key === "ArrowLeft" && expanded)
+    ) {
+      event.preventDefault();
+      current.click();
+    }
+    return;
+  }
+
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const controls = [
+    ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      ".chat-history-disclosure, .chat-history-row-open",
+    ),
+  ].filter((control) => !control.disabled);
+  const index = controls.indexOf(current);
+  if (index < 0) return;
+  let nextIndex = index;
+  if (event.key === "ArrowDown")
+    nextIndex = Math.min(index + 1, controls.length - 1);
+  if (event.key === "ArrowUp") nextIndex = Math.max(index - 1, 0);
+  if (event.key === "Home") nextIndex = 0;
+  if (event.key === "End") nextIndex = controls.length - 1;
+  event.preventDefault();
+  controls[nextIndex]?.focus({ preventScroll: true });
+}
+
 export function ChatHistorySidebar({
   sessions,
   projects,
@@ -378,11 +484,7 @@ export function ChatHistorySidebar({
       next.delete("projects");
       next.delete(`project:${session.projectId}`);
     } else {
-      next.delete(
-        activityTime(session) >= history.now - RECENT_WINDOW_MS
-          ? "recent"
-          : "general",
-      );
+      next.delete(dateGroupId(activityTime(session), history.now));
     }
     updateCollapsed(next);
     pendingFocus.current = session.sessionId;
@@ -413,6 +515,7 @@ export function ChatHistorySidebar({
     <section
       aria-label={showingGroups ? "Group chats" : "Conversation sections"}
       className="chat-history"
+      onKeyDown={handleHistoryKeyDown}
     >
       <TooltipProvider delayDuration={420} skipDelayDuration={160}>
         <HistoryDisclosure
@@ -452,24 +555,18 @@ export function ChatHistorySidebar({
             );
           })}
         </HistoryDisclosure>
-        <HistoryDisclosure
-          count={history.recent.length}
-          current={hasCurrent(history.recent)}
-          onToggle={() => toggleSection("recent")}
-          open={!collapsed.has("recent")}
-          title="Recent"
-        >
-          {renderRows(history.recent)}
-        </HistoryDisclosure>
-        <HistoryDisclosure
-          count={history.general.length}
-          current={hasCurrent(history.general)}
-          onToggle={() => toggleSection("general")}
-          open={!collapsed.has("general")}
-          title="General"
-        >
-          {renderRows(history.general)}
-        </HistoryDisclosure>
+        {history.dateGroups.map((group) => (
+          <HistoryDisclosure
+            count={group.sessions.length}
+            current={hasCurrent(group.sessions)}
+            key={group.id}
+            onToggle={() => toggleSection(group.id)}
+            open={!collapsed.has(group.id)}
+            title={group.title}
+          >
+            {renderRows(group.sessions)}
+          </HistoryDisclosure>
+        ))}
         {sessions.length === 0 ? (
           <p className="chat-history-empty">
             {filtered
