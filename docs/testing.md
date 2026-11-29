@@ -21,6 +21,28 @@ Extend existing behavior journeys for permissions, persistence, cancellation,
 ownership, and recovery. Keep tests under `tests/` and avoid assertions that
 only mirror source layout or private implementation details.
 
+## Linked worktrees
+
+A linked `git worktree` shares nothing with the main checkout by default, and
+symlinking its whole `node_modules` from the main checkout is broken: the
+workspace links inside (`@doolittle/agent` -> `../../packages/agent`) resolve
+to the MAIN checkout's packages, so cross-package imports exercise stale code,
+and nested workspace installs (`packages/agent/node_modules`, vendor packages)
+are missing entirely. Overlay the install instead:
+
+```sh
+nub run worktree:overlay -- /path/to/worktree         # or run it with the worktree as cwd
+nub run worktree:overlay -- --check /path/to/worktree
+```
+
+The overlay keeps third-party packages shared with the main install through
+absolute symlinks, mirrors workspace links so they resolve into the worktree's
+own checkout (including nested version-conflicted copies), and extracts the
+digest-verified upstream SDK packages into the worktree vendor tree when they
+are missing. It takes a few seconds and is idempotent; rerun it after the main
+checkout reinstalls dependencies. Verification in a worktree without the
+overlay proves nothing about the worktree's own cross-package code.
+
 ## Types, lint, and boundaries
 
 ```sh
