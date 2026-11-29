@@ -28,6 +28,10 @@ import {
   useSessionAttention,
 } from "../use-session-attention";
 import {
+  conversationSearchOwner,
+  mergeSessionSearchEntries,
+} from "./session-search";
+import {
   SESSION_LIST_HEADER_CLASS,
   SESSION_LIST_PANEL_CLASS,
   SESSION_ROW_CLASS,
@@ -59,52 +63,37 @@ export function SessionListPanel({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState({ key: "", limit: SESSION_LIST_PAGE_SIZE });
   const debouncedQuery = useDebouncedValue(query.trim());
+  const searchOwner = useMemo(
+    () => conversationSearchOwner(sessions),
+    [sessions],
+  );
   const searchPath =
-    active && debouncedQuery && projectId !== null
+    active && debouncedQuery && projectId !== null && searchOwner
       ? `/sessions/search?query=${encodeURIComponent(debouncedQuery)}&limit=25${projectId ? `&projectId=${encodeURIComponent(projectId)}` : ""}`
       : null;
-  const search = useApiResource<SessionSearchResponse>(searchPath, [
+  const search = useApiResource<SessionSearchResponse>(
     searchPath,
-  ]);
+    [searchPath],
+    searchOwner,
+  );
   // A debounced request belongs to its query, not the newest text being typed.
   // Do not let an earlier full-text result replace current local matches.
   const searchMatchesQuery =
     Boolean(searchPath) && query.trim() === debouncedQuery;
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const local = !normalized
-      ? sessions
-      : sessions.filter((s) =>
-          [s.title, s.sessionId, s.preview?.join(" ")].some((v) =>
-            v?.toLowerCase().includes(normalized),
-          ),
-        );
-    if (!active || !searchMatchesQuery || !search.data?.hits?.length)
-      return local;
-    const seen = new Set<string>();
-    return search.data.hits
-      .filter((hit) => {
-        if (seen.has(hit.sessionId)) return false;
-        seen.add(hit.sessionId);
-        return true;
-      })
-      .map(
-        (hit) =>
-          sessions.find((s) => s.sessionId === hit.sessionId) ?? {
-            sessionId: hit.sessionId,
-            title: hit.text.slice(0, 52),
-            messageCount: 0,
-            endedAt: hit.createdAt,
-            participants: [],
-            preview: [hit.text],
-          },
-      );
-  }, [active, query, search.data, searchMatchesQuery, sessions]);
+  const filtered = useMemo(
+    () =>
+      mergeSessionSearchEntries({
+        sessions,
+        query,
+        hits: active && searchMatchesQuery ? (search.data?.hits ?? []) : [],
+      }),
+    [active, query, search.data, searchMatchesQuery, sessions],
+  );
   const filterKey = `${projectId ?? "all"}:${query.trim().toLocaleLowerCase()}`;
   const requested =
     page.key === filterKey ? page.limit : SESSION_LIST_PAGE_SIZE;
   const selectedIndex = filtered.findIndex(
-    (session) => session.sessionId === selectedId,
+    (entry) => entry.session.sessionId === selectedId,
   );
   const sessionWindow = progressiveWindow(filtered, {
     pageSize: SESSION_LIST_PAGE_SIZE,
@@ -155,8 +144,15 @@ export function SessionListPanel({
           aria-label="Conversations"
           className="overflow-auto overscroll-contain [scrollbar-gutter:stable]"
         >
-          {sessionWindow.visible.map((session) => {
+          {sessionWindow.visible.map((entry) => {
+            const { session, messageMatch } = entry;
             const attention = attentionFor(session.sessionId);
+            const matchPreview = messageMatch
+              ? compactSessionPreview(messageMatch.text)
+              : "";
+            const messageCountLabel = entry.inventoryMissing
+              ? `${session.messageCount}+ messages`
+              : `${session.messageCount} ${session.messageCount === 1 ? "message" : "messages"}`;
             return (
               <ContextActionMenu
                 className="group relative flex min-w-0 items-center"
@@ -223,15 +219,21 @@ export function SessionListPanel({
                               ) ||
                               "Untitled conversation"}
                           </strong>
-                          <small>
-                            {compactSessionPreview(
-                              session.preview?.[0] || "",
-                            ) || session.sessionId}
+                          <small
+                            data-session-message-match={
+                              matchPreview ? "true" : undefined
+                            }
+                          >
+                            {matchPreview
+                              ? `Message match · ${matchPreview}`
+                              : compactSessionPreview(
+                                  session.preview?.[0] || "",
+                                ) || session.sessionId}
                           </small>
                         </span>
                       </span>
                       <span className="grid shrink-0 justify-items-end gap-0.5 @max-[300px]/sessions:grid-flow-col @max-[300px]/sessions:justify-start @max-[300px]/sessions:justify-items-start @max-[300px]/sessions:gap-x-2 [&_small]:font-[var(--font-mono)] [&_small]:text-[length:var(--text-meta)] [&_small]:text-[var(--muted)]">
-                        <small>{session.messageCount} messages</small>
+                        <small>{messageCountLabel}</small>
                         <small>{displayTimestamp(session.endedAt)}</small>
                       </span>
                     </button>
@@ -253,9 +255,13 @@ export function SessionListPanel({
                         <span>{attention.label}</span>
                       </span>
                     ) : null}
+                    {matchPreview ? (
+                      <span className="chat-history-tooltip-detail">
+                        <span>Message match · {matchPreview}</span>
+                      </span>
+                    ) : null}
                     <span className="chat-history-tooltip-meta">
-                      {session.messageCount}{" "}
-                      {session.messageCount === 1 ? "message" : "messages"}
+                      {messageCountLabel}
                     </span>
                   </TooltipContent>
                 </Tooltip>

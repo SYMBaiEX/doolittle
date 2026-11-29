@@ -156,7 +156,9 @@ export interface ActivityExportResponse {
 }
 
 export interface SessionSearchHit {
+  botId?: string;
   sessionId: string;
+  projectId?: string;
   createdAt: string;
   role: "user" | "assistant" | "system";
   text: string;
