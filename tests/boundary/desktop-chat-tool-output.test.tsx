@@ -211,7 +211,9 @@ it("shows actual delegated progress and keeps inspected output open when another
   expect(openRow.textContent).toContain("Exit 1");
   expect(host.textContent).toContain("One check failed.");
   expect(host.textContent).toContain("assertion failed");
-  await act(async () => button("Copy output").click());
+  // Unified with settled invocation evidence: failure diagnostics render as
+  // honestly labeled error output rather than a raw "Output" payload dump.
+  await act(async () => button("Copy error output").click());
   expect(writeText).toHaveBeenCalledExactlyOnceWith("assertion failed");
 });
 

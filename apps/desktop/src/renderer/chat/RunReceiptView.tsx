@@ -1,260 +1,109 @@
 import {
-  Check,
   ChevronRight,
-  Clock3,
   FileDiff,
   FilePenLine,
-  LoaderCircle,
-  Minus,
   RotateCcw,
   TriangleAlert,
-  X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { toolActionLabel } from "../components/tool-activity-details";
-import { ToolPayload } from "../components/tool-payload";
 import { UiIcon } from "../components/UiIcon";
 import { displayTimestamp } from "../lib";
+import {
+  ActivityCardRow,
+  ActivityStatusMark,
+  InvocationDetail,
+  invocationHasDetails,
+  invocationStateLabel,
+  MutationDetail,
+} from "./activity-card";
+import {
+  projectReceiptActivity,
+  type ReceiptActivityEntry,
+} from "./invocation-projection";
 import type { RunReceipt } from "./models";
 import {
   type ActivityStatus,
   ended,
   formatCount,
   formatRunElapsed,
-  lastMutation,
-  type RunActivityItem,
-  runActivityItems,
   runDegradedInactivity,
   runIsStalled,
   runReceiptState,
 } from "./run-activity";
 import "./chat-activity.css";
 
-const statusIcons = {
-  complete: Check,
-  failed: X,
-  cancelled: Minus,
-  queued: Clock3,
-  waiting: Clock3,
-  running: LoaderCircle,
-  unreported: Minus,
-};
-
-function StatusMark({ status }: { status: ActivityStatus }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="chat-activity-mark"
-      data-status={status}
-    >
-      <UiIcon icon={statusIcons[status]} size="xs" />
-    </span>
-  );
+function entryStateText(entry: ReceiptActivityEntry): string {
+  if (entry.kind === "invocation")
+    return invocationStateLabel(entry.invocation);
+  if (entry.kind === "mutation")
+    return entry.status === "failed" ? "Failed" : "Recorded";
+  return entry.status === "waiting" ? "Waiting" : "Recorded";
 }
 
-function stepState(item: RunActivityItem): string {
-  const exitCode = item.activity?.exitCode;
-  if (typeof exitCode === "number")
-    return `${item.status === "failed" ? "Failed · " : ""}Exit ${exitCode}`;
-  switch (item.status) {
-    case "complete":
-      return item.activity?.phase === "completed"
-        ? "Completed"
-        : item.update.type === "action-completed"
-          ? "Returned"
-          : "Recorded";
-    case "failed":
-      return "Failed";
-    case "cancelled":
-      return "Stopped";
-    case "queued":
-      return "Queued";
-    case "waiting":
-      return "Waiting";
-    case "unreported":
-      return "Result unavailable";
-    default:
-      return "Running";
-  }
-}
-
-function stepHasDetails(item: RunActivityItem): boolean {
-  const activity = item.activity;
-  return Boolean(
-    item.durationMs !== undefined ||
-      item.update.type === "local-mutation" ||
-      activity?.command ||
-      activity?.commandDetail ||
-      activity?.directory ||
-      activity?.paths?.length ||
-      activity?.summary ||
-      activity?.output ||
-      activity?.title,
-  );
-}
-
-function RunDetail({ item }: { item: RunActivityItem }) {
-  const mutation =
-    item.update.type === "local-mutation"
-      ? lastMutation(item.update.run)
-      : undefined;
-  const timestamp = item.update.run.updatedAt;
-  const activity = item.activity;
-  const mutationPath = mutation?.resolvedPath || mutation?.requestedPath;
-  const paths = mutationPath ? [mutationPath] : [...new Set(activity?.paths)];
-  const command = activity?.commandDetail ?? activity?.command;
-  return (
-    <>
-      <dl className="chat-activity-facts">
-        {activity?.origin === "delegated" ? (
-          <div>
-            <dt>Source</dt>
-            <dd>Delegated worker</dd>
-          </div>
-        ) : null}
-        {Number.isFinite(Date.parse(timestamp)) ? (
-          <div>
-            <dt>Recorded</dt>
-            <dd>
-              <time dateTime={timestamp}>{displayTimestamp(timestamp)}</time>
-            </dd>
-          </div>
-        ) : null}
-        {item.durationMs !== undefined ? (
-          <div>
-            <dt>Duration</dt>
-            <dd>{formatRunElapsed(item.durationMs)}</dd>
-          </div>
-        ) : null}
-        {mutation?.bytes !== undefined ? (
-          <div>
-            <dt>Size</dt>
-            <dd>{formatCount(mutation.bytes, "byte")}</dd>
-          </div>
-        ) : null}
-        {mutation?.replacements !== undefined ? (
-          <div>
-            <dt>Replacements</dt>
-            <dd>{mutation.replacements}</dd>
-          </div>
-        ) : null}
-        {activity?.directory ? (
-          <div className="chat-activity-directory">
-            <dt>Working directory</dt>
-            <dd>
-              <code>{activity.directory}</code>
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-      {activity?.summary || mutation?.message || activity?.title ? (
-        <p className="chat-activity-note chat-activity-tool-summary">
-          {activity?.summary || mutation?.message || activity?.title}
-        </p>
-      ) : null}
-      {command ? (
-        <ToolPayload
-          copyLabel="Copy command"
-          format="console"
-          kind="command"
-          label="Command"
-          text={command}
-        />
-      ) : null}
-      {paths?.length ? (
-        <ul aria-label="Paths" className="chat-activity-paths">
-          {paths.map((path) => (
-            <li className="chat-activity-path" key={path}>
-              <UiIcon icon={FilePenLine} size="xs" />
-              <code>{path}</code>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {activity?.output ? (
-        <ToolPayload
-          label="Output"
-          copyLabel="Copy output"
-          text={activity.output}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function RunStep({
-  item,
+function ReceiptStep({
+  entry,
+  detailId,
   selected,
   onToggle,
+  sources,
 }: {
-  item: RunActivityItem;
+  entry: ReceiptActivityEntry;
+  detailId: string;
   selected: boolean;
   onToggle: () => void;
+  sources: ReturnType<typeof projectReceiptActivity>["sources"];
 }) {
-  const detailId = useId();
-  const expandable = stepHasDetails(item);
-  const row = (
-    <>
-      <StatusMark status={item.status} />
-      <span className="chat-activity-title">
-        <strong>{item.label}</strong>
-        {item.detail ? (
-          <small id={`${detailId}-target`} title={item.detail}>
-            {item.detail}
-          </small>
-        ) : null}
-      </span>
-      <span
-        className="chat-activity-row-metadata"
-        data-status={item.status}
-        id={`${detailId}-state`}
-      >
-        {stepState(item)}
-        {item.durationMs === undefined ? null : (
-          <small>{formatRunElapsed(item.durationMs)}</small>
+  if (entry.kind === "invocation") {
+    const { invocation } = entry;
+    return (
+      <ActivityCardRow
+        detailId={detailId}
+        durationMs={invocation.durationMs}
+        expandable={invocationHasDetails(invocation)}
+        label={invocation.label}
+        onToggle={onToggle}
+        origin={invocation.origin}
+        renderDetail={() => (
+          <InvocationDetail invocation={invocation} sources={sources} />
         )}
-      </span>
-      {expandable ? (
-        <UiIcon
-          className="chat-activity-chevron"
-          icon={ChevronRight}
-          size="xs"
-        />
-      ) : null}
-    </>
-  );
-
+        selected={selected}
+        stateText={entryStateText(entry)}
+        status={invocation.status}
+        {...(invocation.target ? { target: invocation.target } : {})}
+      />
+    );
+  }
+  if (entry.kind === "mutation") {
+    return (
+      <ActivityCardRow
+        detailId={detailId}
+        expandable
+        label={entry.label}
+        onToggle={onToggle}
+        renderDetail={() => (
+          <MutationDetail
+            mutation={entry.mutation}
+            updatedAt={entry.updatedAt}
+          />
+        )}
+        selected={selected}
+        stateText={entryStateText(entry)}
+        status={entry.status}
+        {...(entry.target ? { target: entry.target } : {})}
+      />
+    );
+  }
   return (
-    <li data-tool-origin={item.activity?.origin} data-step-status={item.status}>
-      {expandable ? (
-        <>
-          <button
-            aria-controls={detailId}
-            aria-describedby={
-              item.detail
-                ? `${detailId}-target ${detailId}-state`
-                : `${detailId}-state`
-            }
-            aria-expanded={selected}
-            aria-label={`${selected ? "Hide" : "Show"} ${item.label} details`}
-            className="chat-activity-row"
-            onClick={onToggle}
-            type="button"
-          >
-            {row}
-          </button>
-          <div
-            className="chat-activity-details"
-            hidden={!selected}
-            id={detailId}
-          >
-            {selected ? <RunDetail item={item} /> : null}
-          </div>
-        </>
-      ) : (
-        <div className="chat-activity-row">{row}</div>
-      )}
-    </li>
+    <ActivityCardRow
+      detailId={detailId}
+      expandable={false}
+      label={entry.label}
+      selected={false}
+      stateText={entryStateText(entry)}
+      status={entry.status}
+      {...(entry.detail ? { target: entry.detail } : {})}
+    />
   );
 }
 
@@ -277,7 +126,10 @@ export function RunReceiptView({
 }) {
   const id = useId();
   const state = runReceiptState(receipt);
-  const items = useMemo(() => runActivityItems(receipt), [receipt]);
+  const { entries, sources } = useMemo(
+    () => projectReceiptActivity(receipt),
+    [receipt],
+  );
   const [expanded, setExpanded] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const { run } = receipt.latest;
@@ -325,11 +177,16 @@ export function RunReceiptView({
         (recoverable
           ? run.statusDetail || "The run ended before it could finish."
           : "");
-  const activeStep = useMemo(
-    () => items.filter((item) => item.status === "running").at(-1),
-    [items],
-  );
-  const activeTarget = activeStep?.detail || "";
+  const activeStep = useMemo(() => {
+    const invocationEntries = entries.filter(
+      (entry): entry is Extract<ReceiptActivityEntry, { kind: "invocation" }> =>
+        entry.kind === "invocation",
+    );
+    return invocationEntries
+      .filter((entry) => entry.invocation.status === "running")
+      .at(-1);
+  }, [entries]);
+  const activeTarget = activeStep?.invocation.target ?? "";
   const reportedProgress = pending && !terminal ? progress?.trim() : undefined;
   const liveProgress = reportedProgress?.replace(/\s+/gu, " ");
   const currentActivity = terminal
@@ -340,7 +197,7 @@ export function RunReceiptView({
       ? `${formatCount(run.pendingApprovals, "decision")} pending`
       : degraded?.label ||
         activeTarget ||
-        activeStep?.label ||
+        activeStep?.invocation.label ||
         toolActionLabel(run.activeAction ?? "") ||
         liveProgress ||
         run.statusDetail ||
@@ -362,7 +219,7 @@ export function RunReceiptView({
     : stalled
       ? "Waiting for an update"
       : activeStep && state.statusLabel === "working"
-        ? activeStep.label
+        ? activeStep.invocation.label
         : botName && state.label === "Working"
           ? `${botName} is working`
           : state.label;
@@ -393,7 +250,9 @@ export function RunReceiptView({
         onClick={() => setExpanded(!expanded)}
         type="button"
       >
-        <StatusMark status={status} />
+        <ActivityStatusMark
+          status={status === "complete" ? "completed" : status}
+        />
         <span className="chat-activity-title">
           <strong>{runLabel}</strong>
           {displayActivity ? (
@@ -459,18 +318,20 @@ export function RunReceiptView({
                 {liveProgress}
               </p>
             ) : null}
-            {items.length ? (
+            {entries.length ? (
               <ol aria-label="Run steps" className="chat-activity-list">
-                {items.map((item) => (
-                  <RunStep
-                    item={item}
-                    key={item.id}
+                {entries.map((entry) => (
+                  <ReceiptStep
+                    detailId={`${id}-step-${entry.key.replace(/[^a-zA-Z0-9_-]/gu, "-")}`}
+                    entry={entry}
+                    key={entry.key}
                     onToggle={() =>
                       setSelectedId(
-                        selectedId === item.id ? undefined : item.id,
+                        selectedId === entry.key ? undefined : entry.key,
                       )
                     }
-                    selected={selectedId === item.id}
+                    selected={selectedId === entry.key}
+                    sources={sources}
                   />
                 ))}
               </ol>
