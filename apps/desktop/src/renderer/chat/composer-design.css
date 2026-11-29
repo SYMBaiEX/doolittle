@@ -496,6 +496,24 @@
   max-width: min(100%, 240px);
 }
 
+.chat-file-context-chip__preview {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(var(--radius-xs) - 1px);
+  color: var(--muted);
+}
+
+.chat-file-context-chip__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .chat-file-context-chip__icon,
 .chat-context-capsule__icon {
   flex: none;
