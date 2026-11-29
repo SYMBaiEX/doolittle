@@ -152,18 +152,21 @@ export function SessionDetail({
       ? `/sessions/messages?sessionId=${encodeURIComponent(selected.sessionId)}&limit=500`
       : null,
     [requestPolicy.primary, selected.sessionId],
+    selected.botId,
   );
   const usage = useApiResource<SessionUsageResponse>(
     requestPolicy.primary
       ? `/sessions/usage?sessionId=${encodeURIComponent(selected.sessionId)}`
       : null,
     [requestPolicy.primary, selected.sessionId],
+    selected.botId,
   );
   const continuity = useApiResource<SessionContinuityResponse>(
     requestPolicy.continuity
       ? `/sessions/continuity?sessionId=${encodeURIComponent(selected.sessionId)}&limit=8`
       : null,
     [requestPolicy.continuity, selected.sessionId],
+    selected.botId,
   );
   const transcriptMessages = transcript.data?.messages ?? [];
   const transcriptCount = transcriptMessages.length;
@@ -210,10 +213,17 @@ export function SessionDetail({
     setRenaming(true);
     setMutationError("");
     try {
-      await desktopRequest("/sessions/title", "POST", {
-        sessionId: selected.sessionId,
-        title: nextTitle,
-      });
+      await desktopRequest(
+        "/sessions/title",
+        "POST",
+        {
+          sessionId: selected.sessionId,
+          title: nextTitle,
+        },
+        undefined,
+        undefined,
+        selected.botId,
+      );
       finishEditing();
       setTitle("");
       onRefresh();
