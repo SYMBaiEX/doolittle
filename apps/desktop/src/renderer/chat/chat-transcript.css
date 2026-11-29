@@ -9,6 +9,7 @@
   --chat-turn-offset: 34px;
   --chat-turn-control: 32px;
   --chat-turn-control-gap: 3px;
+  --chat-turn-copy-control: calc(var(--chat-turn-control) + 26px);
   position: relative;
   min-inline-size: 0;
   margin-block-end: 24px;
@@ -100,6 +101,7 @@
 .chat-turn-footer {
   display: flex;
   align-items: center;
+  min-block-size: var(--chat-turn-control);
   margin-block-start: 5px;
   margin-inline-start: var(--chat-turn-offset, 0px);
 }
@@ -123,7 +125,7 @@
   inset-block-end: 0;
   inset-inline-start: calc(
     var(--chat-turn-offset) +
-    var(--chat-turn-control) +
+    var(--chat-turn-copy-control) +
     var(--chat-turn-control-gap)
   );
 }
@@ -158,6 +160,16 @@
   outline: 1px solid var(--focus-ring);
   outline-offset: -1px;
   box-shadow: none;
+}
+
+.chat-messages .chat-turn-action--copy {
+  grid-auto-flow: column;
+  justify-content: center;
+  inline-size: var(--chat-turn-copy-control);
+  min-inline-size: var(--chat-turn-copy-control);
+  gap: 5px;
+  font-size: var(--text-meta, 12px);
+  font-weight: 600;
 }
 
 .chat-messages .chat-turn-action[data-copy-state="copied"] {

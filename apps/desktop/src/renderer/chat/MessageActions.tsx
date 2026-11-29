@@ -118,7 +118,7 @@ export function MessageCopyButton({
     <>
       <ElizaButton
         aria-label="Copy message"
-        className="chat-turn-action"
+        className="chat-turn-action chat-turn-action--copy"
         data-copy-state={copyState}
         onClick={onCopy}
         size="sm"
@@ -127,6 +127,9 @@ export function MessageCopyButton({
         variant="ghost"
       >
         <UiIcon icon={copyState === "copied" ? Check : Copy} size="sm" />
+        <span aria-hidden="true" className="chat-turn-action-copy-label">
+          Copy
+        </span>
       </ElizaButton>
       <span className="sr-only" role="status">
         {feedback}

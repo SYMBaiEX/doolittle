@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChatMessage } from "../../apps/desktop/src/renderer/chat/ChatMessage";
+import { presentChatMessage } from "../../apps/desktop/src/renderer/chat/chat-presentation";
 import type {
   DisplayMessage,
   RunReceipt,
@@ -51,10 +52,11 @@ function renderMessage(
   messageFields?: Partial<DisplayMessage>,
   runReceipt?: RunReceipt,
 ): string {
+  const display = message(messageFields);
   return renderToStaticMarkup(
     <ChatMessage
       actions={null}
-      message={message(messageFields)}
+      message={presentChatMessage(display, runReceipt)}
       receipt={runReceipt}
     />,
   );
