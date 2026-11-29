@@ -257,11 +257,14 @@ describe("cockpit resize scroll pinning", () => {
 
     session.resize(100, 24);
     await waitForCockpitResize(session, 100);
-    expect(await session.gridText()).toContain(TAIL_MARKER);
+    // waitForCockpitResize only proves the layout border repainted; transcript
+    // content is a separate asynchronous render pass that lags under CI
+    // contention. Poll for content rather than asserting one instant.
+    await session.waitForGridText(TAIL_MARKER, 10_000);
 
     session.resize(160, 30);
     await waitForCockpitResize(session, 160);
-    expect(await session.gridText()).toContain(TAIL_MARKER);
+    await session.waitForGridText(TAIL_MARKER, 10_000);
 
     // Start a second overflowing turn and hide the cockpit while it is still
     // busy. Transcript renders that land during the hidden interval must not
@@ -274,6 +277,7 @@ describe("cockpit resize scroll pinning", () => {
     await sleep(500);
     session.resize(120, 30);
     await waitForCockpitResize(session, 120);
+    await session.waitForGridText(HIDDEN_TAIL_MARKER, 15_000);
     const restoredGrid = await session.gridText();
     expect(restoredGrid).not.toContain("Terminal too small");
     expect(restoredGrid).toContain(HIDDEN_TAIL_MARKER);
@@ -295,12 +299,14 @@ describe("cockpit resize scroll pinning", () => {
 
     session.resize(100, 24);
     await waitForCockpitResize(session, 100);
+    await session.waitForGridText("R18LINE-20", 10_000);
     const narrowGrid = await session.gridText();
     expect(narrowGrid).toContain("R18LINE-20");
     expect(narrowGrid).not.toContain(TAIL_MARKER);
 
     session.resize(160, 30);
     await waitForCockpitResize(session, 160);
+    await session.waitForGridText("R18LINE-20", 10_000);
     const wideGrid = await session.gridText();
     expect(wideGrid).toContain("R18LINE-20");
     expect(wideGrid).not.toContain(TAIL_MARKER);
@@ -309,6 +315,7 @@ describe("cockpit resize scroll pinning", () => {
     await session.waitForGridText("Terminal too small", 10_000);
     session.resize(120, 30);
     await waitForCockpitResize(session, 120);
+    await session.waitForGridText("R18LINE-20", 10_000);
     const restoredGrid = await session.gridText();
     expect(restoredGrid).not.toContain("Terminal too small");
     expect(restoredGrid).toContain("R18LINE-20");
