@@ -41,7 +41,12 @@
     ".": {
       "entry": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts"],
       "project": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts"],
-      "ignoreDependencies": ["scriptc", "@elizaos/plugin-sql"],
+      "ignoreDependencies": [
+        "scriptc",
+        "@elizaos/plugin-sql",
+        "@doolittle/alpha",
+        "dotenv"
+      ],
       "ignoreBinaries": ["locale"]
     },
     "apps/cli": {

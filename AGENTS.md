@@ -45,6 +45,8 @@ nub run test                               # small security/state boundary suite
   in `tests/` and extend behavior journeys, not implementation-detail snapshots.
 - Report exactly what ran and what remains unverified. Related tests follow
   static imports; select explicit tests for dynamic plugin/runtime wiring.
+- In a linked worktree, run `nub run worktree:overlay` first; a whole-directory
+  `node_modules` symlink resolves workspace imports into the main checkout.
 - See [development and testing](docs/testing.md) for scope and
   failure/recovery coverage.
 

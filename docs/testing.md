@@ -21,11 +21,34 @@ Extend existing behavior journeys for permissions, persistence, cancellation,
 ownership, and recovery. Keep tests under `tests/` and avoid assertions that
 only mirror source layout or private implementation details.
 
+## Linked worktrees
+
+A linked `git worktree` shares nothing with the main checkout by default, and
+symlinking its whole `node_modules` from the main checkout is broken: the
+workspace links inside (`@doolittle/agent` -> `../../packages/agent`) resolve
+to the MAIN checkout's packages, so cross-package imports exercise stale code,
+and nested workspace installs (`packages/agent/node_modules`, vendor packages)
+are missing entirely. Overlay the install instead:
+
+```sh
+nub run worktree:overlay -- /path/to/worktree         # or run it with the worktree as cwd
+nub run worktree:overlay -- --check /path/to/worktree
+```
+
+The overlay keeps third-party packages shared with the main install through
+absolute symlinks, mirrors workspace links so they resolve into the worktree's
+own checkout (including nested version-conflicted copies), and extracts the
+digest-verified upstream SDK packages into the worktree vendor tree when they
+are missing. It takes a few seconds and is idempotent; rerun it after the main
+checkout reinstalls dependencies. Verification in a worktree without the
+overlay proves nothing about the worktree's own cross-package code.
+
 ## Types, lint, and boundaries
 
 ```sh
 nub run typecheck
 nub run lint:check
+nub run check:install
 nub run check:monorepo
 nub run check:plugin-boundaries
 nub run check:eliza-sdk
@@ -35,6 +58,16 @@ nub run check:local-links
 Typechecks and static checks complement execution tests. They do not prove a
 provider round trip, a working desktop interaction, or a valid release artifact.
 Run dependency and security checks when their inputs or trust boundaries change.
+
+`check:monorepo` proves every import is declared in the owning workspace's
+manifest; `check:install` proves the local install physically materialized
+every imported package. When a checkout behaves as though packages are
+missing, run `check:install` before suspecting dependency declarations —
+incomplete local installs (interrupted installs, stale symlinked worktree
+node_modules, unprepared vendor trees) surface there with the importing
+files. Note that `overrides` entries such as `workspace:2.0.5` pins never
+create install edges by themselves: a package is installed only because some
+workspace declares it as a dependency.
 
 ## Runtime and native desktop acceptance
 
