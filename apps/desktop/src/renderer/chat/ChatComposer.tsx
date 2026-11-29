@@ -7,8 +7,11 @@ import {
   CircleGauge,
   Ellipsis,
   FileText,
+  Film,
+  Image as ImageIcon,
   ListEnd,
   LoaderCircle,
+  Music2,
   Plus,
   Square,
   X,
@@ -27,6 +30,7 @@ import type {
   BackendState,
   CommandCatalogItem,
   ManagedAttachmentDescriptor,
+  ManagedAttachmentKind,
   RuntimeStatus,
 } from "../../shared/contracts";
 import { buildSkillCatalogEntries } from "../catalog-entry-models";
@@ -57,6 +61,7 @@ import {
 import { asArray, asRecord, useApiResource } from "../lib";
 import type { ProjectLike, ProjectScope } from "../project-manager/models";
 import { useWorkspaceState } from "../session-workspace/chat-workspace-store";
+import { useAttachmentContent } from "./attachment-preview";
 import { ContextCapsuleIcon, contextCapsuleLabel } from "./ContextCapsuleIcon";
 import type { ChatMemoryMatchState, RunReceiptStore } from "./models";
 import {
@@ -114,9 +119,61 @@ export function chatApprovalHeightBudget(
 
 export type { ChatWorkspaceTarget };
 
+const draftAttachmentIcons = {
+  audio: Music2,
+  document: FileText,
+  image: ImageIcon,
+  video: Film,
+} satisfies Record<ManagedAttachmentKind, typeof FileText>;
+
+function DraftAttachmentIcon({ kind }: { kind: ManagedAttachmentKind }) {
+  return (
+    <UiIcon
+      className="chat-file-context-chip__icon"
+      icon={draftAttachmentIcons[kind]}
+      size="xs"
+    />
+  );
+}
+
+function DraftImageAttachmentVisual({
+  attachment,
+  botId,
+}: {
+  attachment: ManagedAttachmentDescriptor;
+  botId?: string;
+}) {
+  const state = useAttachmentContent(attachment, botId, true);
+  if (state.status === "ready") {
+    return (
+      <img
+        alt=""
+        className="chat-file-context-chip__image"
+        src={state.objectUrl}
+      />
+    );
+  }
+  return <DraftAttachmentIcon kind="image" />;
+}
+
+function DraftAttachmentVisual({
+  attachment,
+  botId,
+}: {
+  attachment: ManagedAttachmentDescriptor;
+  botId?: string;
+}) {
+  if (attachment.kind !== "image") {
+    return <DraftAttachmentIcon kind={attachment.kind} />;
+  }
+  return <DraftImageAttachmentVisual attachment={attachment} botId={botId} />;
+}
+
 export interface ChatComposerProps {
   bot?: import("@doolittle/contracts/bots").BotSummary;
   approvalBotId: string;
+  /** Bot owning the managed draft attachments; defaults to the approval bot. */
+  attachmentBotId?: string;
   approvalsVisible?: boolean;
   workspaceNotice?: ReactNode;
   activeProject?: {
@@ -202,6 +259,7 @@ export interface ChatComposerProps {
 export function ChatComposer({
   bot,
   approvalBotId,
+  attachmentBotId,
   approvalsVisible = true,
   workspaceNotice,
   activeProject,
@@ -627,6 +685,8 @@ export function ChatComposer({
     setDetailsOpen(false);
   }, [canInspectContext]);
 
+  const managedAttachmentBotId = attachmentBotId || approvalBotId || undefined;
+
   return (
     <ComposerFrame
       as="form"
@@ -804,11 +864,15 @@ export function ChatComposer({
         >
           {attachedFiles.map((attachment) => (
             <li className="chat-file-context-chip" key={attachment.id}>
-              <UiIcon
-                className="chat-file-context-chip__icon"
-                icon={FileText}
-                size="xs"
-              />
+              <span
+                aria-hidden="true"
+                className="chat-file-context-chip__preview"
+              >
+                <DraftAttachmentVisual
+                  attachment={attachment}
+                  botId={managedAttachmentBotId}
+                />
+              </span>
               <span
                 className="chat-file-context-chip__name"
                 title={`${attachment.name} · ${attachment.kind} · ${attachmentSize(attachment.sizeBytes)}`}

@@ -1923,6 +1923,7 @@ export function ChatSessionPanel({
           <ChatComposer
             bot={currentBot}
             approvalBotId={currentBotId}
+            attachmentBotId={currentBotId}
             approvalsVisible={approvalsVisible}
             workspaceNotice={
               hasDispatchNotice ? (
