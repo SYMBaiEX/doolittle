@@ -2,6 +2,7 @@ import type { DesktopUiInterfaceBridge } from "../ui-interface";
 import type { BackendState } from "./backend";
 import type {
   AttachmentCleanupRequest,
+  AttachmentContentRequest,
   AttachmentSelection,
   DesktopCommand,
   DesktopCommandRequest,
@@ -9,6 +10,7 @@ import type {
   DesktopLifecycleState,
   DesktopUpdateState,
   FileSelection,
+  ManagedAttachmentContent,
   ManagedAttachmentDescriptor,
   ProjectResourceSelection,
   RecordedAudioImportRequest,
@@ -76,6 +78,9 @@ export interface DoolittleDesktopBridge {
   pickChatAttachments(botId?: string): Promise<AttachmentSelection>;
   discardChatAttachments(request: AttachmentCleanupRequest): Promise<void>;
   commitChatAttachments(request: AttachmentCleanupRequest): Promise<void>;
+  readChatAttachment(
+    request: AttachmentContentRequest,
+  ): Promise<ManagedAttachmentContent>;
   importRecordedAudio(
     request: RecordedAudioImportRequest,
   ): Promise<ManagedAttachmentDescriptor>;

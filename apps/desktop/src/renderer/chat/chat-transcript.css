@@ -315,13 +315,107 @@
 .chat-message-attachments li {
   display: flex;
   min-inline-size: 0;
-  max-inline-size: min(100%, 264px);
+  max-inline-size: min(100%, 320px);
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 3px 4px 3px 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
+}
+
+.chat-message-attachments li[data-kind="image"],
+.chat-message-attachments li[data-kind="video"] {
+  max-inline-size: min(100%, 420px);
+}
+
+.chat-message-attachment-row {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Preview content sits on its own row above the chip; when no preview exists
+   the layout collapses back to the single-line chip. */
+.chat-attachment-preview {
+  display: grid;
+  min-inline-size: 0;
+  flex-basis: 100%;
+  gap: 4px;
+  padding-block-start: 2px;
+}
+
+.chat-attachment-image {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 260px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-soft);
+  object-fit: contain;
+}
+
+.chat-attachment-audio {
+  inline-size: 100%;
+  max-block-size: 36px;
+}
+
+.chat-attachment-video {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 260px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-soft);
+}
+
+.chat-attachment-preview-state {
+  display: inline-flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--text-meta, 12px);
+}
+
+.chat-attachment-preview-state[data-tone="error"] {
+  color: var(--text-soft);
+}
+
+.chat-attachment-text-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: var(--text-meta, 12px);
+}
+
+.chat-attachment-text-toggle:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.chat-attachment-text {
+  margin: 0;
+  max-block-size: 200px;
+  overflow: auto;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-soft);
+  color: var(--text-soft);
+  font-size: var(--text-meta, 12px);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chat-message-attachment-icon {

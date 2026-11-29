@@ -7,6 +7,7 @@ import { isBotId, isUuidV4 } from "@doolittle/contracts/identifiers";
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent } from "electron";
 import type {
   AttachmentCleanupRequest,
+  AttachmentContentRequest,
   AttachmentSelection,
   ChatRequest,
   DesktopCommandRequest,
@@ -17,6 +18,7 @@ import type {
   InteractiveTerminalResizeRequest,
   InteractiveTerminalSession,
   InteractiveTerminalStartRequest,
+  ManagedAttachmentContent,
   ProjectResourceSelection,
   ProviderAuthProvider,
   ProviderAuthStartOptions,
@@ -109,6 +111,9 @@ export interface RegisterIpcDependencies {
   discardRecordedAudio?: (recordingId: string, botId?: string) => void;
   discardChatAttachments?: (request: AttachmentCleanupRequest) => void;
   commitChatAttachments?: (request: AttachmentCleanupRequest) => void;
+  readChatAttachment?: (
+    request: AttachmentContentRequest,
+  ) => Promise<ManagedAttachmentContent>;
   desktopControls?: DesktopControlIpcDependencies;
 }
 
@@ -131,6 +136,21 @@ export function validateAttachmentCleanupRequest(
   return {
     attachmentIds,
     cleanupCapability: value.cleanupCapability,
+    ...(value.botId === undefined ? {} : { botId: value.botId }),
+  };
+}
+
+export function validateAttachmentContentRequest(
+  value: unknown,
+): AttachmentContentRequest {
+  if (!isRecord(value) || !isUuidV4(value.attachmentId)) {
+    throw new Error("An attachment content request is invalid.");
+  }
+  if (value.botId !== undefined && !isBotId(value.botId)) {
+    throw new Error("Attachment bot identity is invalid.");
+  }
+  return {
+    attachmentId: value.attachmentId.toLowerCase(),
     ...(value.botId === undefined ? {} : { botId: value.botId }),
   };
 }

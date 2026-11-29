@@ -33,6 +33,20 @@ export interface AttachmentCleanupRequest {
   attachmentIds: string[];
   cleanupCapability: string;
 }
+export interface AttachmentContentRequest {
+  botId?: string;
+  attachmentId: string;
+}
+/**
+ * Verified managed-attachment bytes read through the privileged desktop bridge.
+ * The main process re-validates sidecar containment, size, and SHA-256 before
+ * anything reaches the renderer; the renderer must still render by declared
+ * MIME/kind rather than sniffing active content.
+ */
+export interface ManagedAttachmentContent {
+  descriptor: ManagedAttachmentDescriptor;
+  bytes: Uint8Array;
+}
 export type SupportedRecordedAudioMime =
   | "audio/mp4"
   | "audio/mpeg"

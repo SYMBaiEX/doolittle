@@ -22,6 +22,7 @@ export const desktopIpcChannels = {
     dialogPickProjectFolders: "dialog:pick-project-folders",
     dialogPickChatAttachments: "dialog:pick-chat-attachments",
     chatDiscardAttachments: "chat:discard-attachments",
+    chatReadAttachment: "chat:read-attachment",
     chatCommitAttachments: "chat:commit-attachments",
     chatImportRecordedAudio: "chat:import-recorded-audio",
     chatDiscardRecordedAudio: "chat:discard-recorded-audio",
