@@ -176,6 +176,39 @@ function isCodexCode(value: string): boolean {
   return Boolean(value) && value.length <= MAX_AUTH_CODE_LENGTH;
 }
 
+function sanitizedOAuthErrorDetail(value: string | undefined): string {
+  const detail = value?.trim() ?? "";
+  if (!detail) return "";
+  return detail
+    .replace(
+      /([?&#](?:code|state|access_token|refresh_token|id_token)=)[^&\s#]+/giu,
+      "$1[redacted]",
+    )
+    .replace(/\bBearer\s+[a-z0-9._~+/=-]+/giu, "Bearer [redacted]")
+    .replace(
+      /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu,
+      "[redacted-jwt]",
+    )
+    .slice(0, 240);
+}
+
+function terminalFlowFailureMessage(
+  provider: ProviderAuthProvider,
+  state: FlowState,
+): string {
+  const label = PROVIDERS[provider].label;
+  if (state.status === "timeout") {
+    // The upstream timeout budget has changed before; do not echo a stale
+    // duration string from the SDK. The actionable fact is that the verifier
+    // is gone and the user must start a fresh flow.
+    return `${label} sign in timed out before authorization completed. Start sign in again and finish the browser prompt promptly.`;
+  }
+  const detail = sanitizedOAuthErrorDetail(state.error);
+  return detail
+    ? `${label} sign in failed: ${detail}`
+    : `${label} sign in failed. Please try again.`;
+}
+
 export class ProviderAuthController {
   private readonly openExternal: (url: string) => Promise<unknown>;
   private readonly readClipboardText: () => string | Promise<string>;
@@ -259,14 +292,17 @@ export class ProviderAuthController {
 
       try {
         await this.openExternal(handle.authUrl);
-      } catch {
+      } catch (error) {
         flows.cancel(
           handle.sessionId,
           "Doolittle could not open the authorization page.",
         );
+        const detail = error instanceof Error ? error.message.trim() : "";
         return this.finish(provider, {
           phase: "failed",
-          message: `${PROVIDERS[provider].label} sign in could not open the authorization page.`,
+          message: detail
+            ? `${PROVIDERS[provider].label} sign in could not open the authorization page: ${detail.slice(0, 240)}`
+            : `${PROVIDERS[provider].label} sign in could not open the authorization page.`,
         });
       }
 
@@ -274,7 +310,7 @@ export class ProviderAuthController {
         this.update(provider, {
           phase: "waiting",
           message: handle.needsCodeSubmission
-            ? `Finish signing in to ${PROVIDERS[provider].label}, copy the returned code, then choose Use copied code.`
+            ? `Finish signing in to ${PROVIDERS[provider].label}. If the localhost callback does not load, copy the full callback URL from the browser address bar, then choose Use copied code.`
             : `Finish signing in to ${PROVIDERS[provider].label} in your browser.`,
           browserOpened: true,
           needsCodeSubmission: handle.needsCodeSubmission,
@@ -395,7 +431,7 @@ export class ProviderAuthController {
       case "timeout":
         this.finish(provider, {
           phase: "failed",
-          message: `${PROVIDERS[provider].label} sign in failed. Please try again.`,
+          message: terminalFlowFailureMessage(provider, state),
         });
         return;
       case "cancelled":
