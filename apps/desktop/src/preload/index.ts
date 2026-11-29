@@ -158,6 +158,8 @@ const bridge: DoolittleDesktopBridge = {
       desktopIpcChannels.invoke.chatCommitAttachments,
       request,
     ),
+  readChatAttachment: (request) =>
+    ipcRenderer.invoke(desktopIpcChannels.invoke.chatReadAttachment, request),
   importRecordedAudio: (request: RecordedAudioImportRequest) =>
     ipcRenderer.invoke(
       desktopIpcChannels.invoke.chatImportRecordedAudio,

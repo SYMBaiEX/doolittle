@@ -23,6 +23,7 @@ import "./turn-activity-summary.css";
 
 export function ChatMessage({
   message,
+  botId,
   botName = "Doolittle",
   progress,
   receipt,
@@ -32,6 +33,7 @@ export function ChatMessage({
   onViewChanges,
 }: {
   message: ChatPresentationMessage;
+  botId?: string;
   botName?: string;
   progress?: string;
   receipt?: RunReceipt;
@@ -215,6 +217,7 @@ export function ChatMessage({
           renderedParts.push(
             <MessageAttachmentList
               attachments={attachmentParts.map((value) => value.attachment)}
+              botId={botId}
               key="attachments"
             />,
           );
@@ -273,7 +276,10 @@ export function ChatMessage({
         {!attachmentParts.length && message.attachments.length ? (
           // Compatibility fallback only. Adapter-produced rows expose
           // attachment parts, and those parts are the single rendered source.
-          <MessageAttachmentList attachments={message.attachments} />
+          <MessageAttachmentList
+            attachments={message.attachments}
+            botId={botId}
+          />
         ) : null}
         {!hasText && active && !receipt ? (
           <span className="chat-turn-working" role="status">

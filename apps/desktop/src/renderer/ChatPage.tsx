@@ -1815,6 +1815,7 @@ export function ChatSessionPanel({
         <div className="chat-transcript-region">
           <ChatTranscript
             sessionId={selectedId}
+            botId={currentBotId || undefined}
             botName={currentBot?.name}
             activeRequest={activeRequest}
             backendReady={backend.phase === "ready" && !readOnlyChat}

@@ -38,6 +38,7 @@ export interface ChatTranscriptProps {
   progress: string;
   projectName?: string;
   botName?: string;
+  botId?: string;
   endRef: RefObject<HTMLDivElement | null>;
   backendReady: boolean;
   activeRequest: string | null;
@@ -72,6 +73,7 @@ type MessageCallbacks = Pick<
 
 interface TranscriptMessageRowProps {
   botName?: string;
+  botId?: string;
   activeRequest: string | null;
   backendReady: boolean;
   callbacks: RefObject<MessageCallbacks>;
@@ -90,6 +92,7 @@ interface TranscriptMessageRowProps {
 
 const TranscriptMessageRow = memo(function TranscriptMessageRow({
   botName,
+  botId,
   activeRequest,
   backendReady,
   callbacks,
@@ -143,6 +146,7 @@ const TranscriptMessageRow = memo(function TranscriptMessageRow({
       }
     >
       <ChatMessage
+        botId={botId}
         botName={botName}
         actions={
           <MessageCopyButton
@@ -189,6 +193,7 @@ export function ChatTranscript({
   progress,
   projectName,
   botName,
+  botId,
   endRef,
   backendReady,
   activeRequest,
@@ -292,6 +297,7 @@ export function ChatTranscript({
         const runId = messageRunId(message);
         return (
           <TranscriptMessageRow
+            botId={botId}
             botName={botName}
             activeRequest={activeRequest}
             backendReady={backendReady}
@@ -317,6 +323,7 @@ export function ChatTranscript({
       progress,
       firstMessageIndex,
       botName,
+      botId,
       activeRequest,
       backendReady,
       canPromote,

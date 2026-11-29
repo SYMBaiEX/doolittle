@@ -19,6 +19,7 @@ import type { DesktopCommand, WorkspacePickResult } from "../shared/contracts";
 import { desktopIpcChannels } from "../shared/ipc-channels";
 import { uiInterfaceChannels } from "../shared/ui-interface";
 import { importSelectedAttachments } from "./attachment-import";
+import { readManagedAttachment } from "./attachment-read";
 import {
   BackendManager,
   findPackagedRuntime,
@@ -1119,6 +1120,24 @@ if (ownsSingleInstance)
           attachmentIds,
           cleanupCapability,
         ),
+      readChatAttachment: async ({ botId, attachmentId }) => {
+        // Bytes are returned only after the managed store's sidecar,
+        // containment, size, and SHA-256 verification; the renderer never
+        // sees a raw file path.
+        const { dataDirectory } = attachmentLifecycleFor(botId);
+        const resolved = await readManagedAttachment(
+          dataDirectory,
+          attachmentId,
+        );
+        return {
+          descriptor: resolved.descriptor,
+          bytes: new Uint8Array(
+            resolved.bytes.buffer,
+            resolved.bytes.byteOffset,
+            resolved.bytes.byteLength,
+          ),
+        };
+      },
       desktopControls: {
         getLifecycleState: () =>
           desktopPreferences?.getState() ?? {

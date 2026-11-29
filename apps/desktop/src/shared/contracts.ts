@@ -52,6 +52,7 @@ export type {
 } from "./contracts/conversations";
 export type {
   AttachmentCleanupRequest,
+  AttachmentContentRequest,
   AttachmentSelection,
   DesktopCommand,
   DesktopCommandRequest,
@@ -60,6 +61,7 @@ export type {
   DesktopUpdatePhase,
   DesktopUpdateState,
   FileSelection,
+  ManagedAttachmentContent,
   ManagedAttachmentDescriptor,
   ManagedAttachmentKind,
   ProjectResourceSelection,
