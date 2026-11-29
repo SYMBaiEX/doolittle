@@ -49,6 +49,7 @@ async function updateModelSettings(
     syncProviderSettings(context, settings);
     await applyAccountPoolApiCredentials({
       activeBackend: settings.model.provider,
+      modelRoute: settings.model,
     });
     return settings;
   });

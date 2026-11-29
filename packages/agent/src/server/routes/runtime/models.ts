@@ -15,6 +15,7 @@ import { resolveOllamaTagsUrl } from "@doolittle/provider-transport";
 import { readRegularFileSync } from "@doolittle/storage";
 import { getModelOptions } from "@elizaos/agent/api/model-provider-helpers";
 import type { AppContext } from "../../../runtime/bootstrap/index";
+import { resolveDoolittleDirectApiCredential } from "../../../runtime/native/account-pool";
 import { getRuntimeProviderAccountsSnapshot } from "../../../runtime/native/provider-accounts";
 import { listRuntimeModelCapabilities } from "../../../services/operator/runtime-model-capabilities";
 import type { EnvConfig } from "../../../types/index";
@@ -40,6 +41,16 @@ interface ModelDiscoveryResult {
 type LinkedProviderReadiness = Partial<
   Record<"claude-code" | "codex" | "elizacloud", boolean>
 >;
+
+interface ModelDiscoveryOptions {
+  activeBaseUrl?: string;
+}
+
+interface DiscoveryCredential {
+  apiKey?: string;
+  configured: boolean;
+  error?: string;
+}
 
 export function modelDiscoveryRequested(url: URL): boolean {
   return !["false", "0"].includes(url.searchParams.get("refresh") ?? "");
@@ -227,6 +238,7 @@ export async function handleRuntimeModelRoutes(
       ),
     },
     modelDiscoveryRequested(url),
+    { activeBaseUrl: settings.baseUrl },
   );
   return json({
     activeProvider: settings.provider,
@@ -247,12 +259,14 @@ export async function discoverModelProviders(
   fetchImplementation: typeof fetch = fetch,
   linkedReadiness: LinkedProviderReadiness = {},
   liveDiscovery = true,
+  options: ModelDiscoveryOptions = {},
 ): Promise<ModelProvider[]> {
   const definitions = providerDefinitions(
     config,
     activeProvider,
     activeModel,
     linkedReadiness,
+    options.activeBaseUrl,
   );
   if (!liveDiscovery) {
     return definitions.map((definition) => ({
@@ -264,11 +278,15 @@ export async function discoverModelProviders(
   }
   const discovered = await Promise.all(
     definitions.map(async (definition) => {
+      const credential = await discoverCredential(config, definition.id, {
+        provider: activeProvider,
+        baseUrl: options.activeBaseUrl,
+      });
       const [providerResult, linkedResult] = await Promise.all([
         discoverProviderModels(
           definition.id,
           definition.baseUrl,
-          providerApiKey(config, definition.id),
+          credential.apiKey,
           fetchImplementation,
         ),
         discoverLinkedProviderModels(definition.id),
@@ -285,7 +303,10 @@ export async function discoverModelProviders(
       );
       return {
         ...definition,
-        ready: definition.ready || live,
+        ready:
+          definition.id === "openai" || definition.id === "anthropic"
+            ? credential.configured || live
+            : definition.ready || live,
         discovery: live
           ? ("live" as const)
           : definition.ready
@@ -293,7 +314,7 @@ export async function discoverModelProviders(
             : ("unavailable" as const),
         detail: live
           ? `${newlyDiscovered.length} models discovered from the provider.`
-          : definition.detail,
+          : (credential.error ?? definition.detail),
         models,
       };
     }),
@@ -306,6 +327,7 @@ function providerDefinitions(
   activeProvider: string,
   activeModel: string,
   linkedReadiness: LinkedProviderReadiness,
+  activeBaseUrl?: string,
 ): ModelProvider[] {
   const openAiApiKey = config.openAiApiKey?.trim();
   const anthropicApiKey = config.anthropicApiKey?.trim();
@@ -393,7 +415,10 @@ function providerDefinitions(
       ...MODEL_PROVIDER_DEFINITIONS.openai,
       defaultModel: config.openAiModel,
       ready: Boolean(openAiApiKey?.trim()),
-      baseUrl: config.openAiBaseUrl,
+      baseUrl:
+        activeProvider === "openai" && activeBaseUrl?.trim()
+          ? activeBaseUrl
+          : config.openAiBaseUrl,
       discovery: "configured",
       detail: openAiApiKey?.trim()
         ? "The provider did not return a live model catalog."
@@ -665,6 +690,40 @@ function mergeModels(
   return [...byId.values()].sort((left, right) =>
     left.label.localeCompare(right.label),
   );
+}
+
+async function discoverCredential(
+  config: EnvConfig,
+  provider: string,
+  activeModelRoute: { provider: string; baseUrl?: string },
+): Promise<DiscoveryCredential> {
+  const directProvider =
+    provider === "openai"
+      ? ("openai-api" as const)
+      : provider === "anthropic"
+        ? ("anthropic-api" as const)
+        : undefined;
+  if (!directProvider) {
+    const apiKey = providerApiKey(config, provider);
+    return { ...(apiKey ? { apiKey } : {}), configured: Boolean(apiKey) };
+  }
+
+  const resolution = await resolveDoolittleDirectApiCredential(
+    directProvider,
+    undefined,
+    activeModelRoute,
+  );
+  if (resolution.source === "none") {
+    const apiKey = providerApiKey(config, provider);
+    return { ...(apiKey ? { apiKey } : {}), configured: Boolean(apiKey) };
+  }
+  if (resolution.apiKey) {
+    return { apiKey: resolution.apiKey, configured: true };
+  }
+  return {
+    configured: false,
+    ...(resolution.error ? { error: resolution.error } : {}),
+  };
 }
 
 function providerApiKey(

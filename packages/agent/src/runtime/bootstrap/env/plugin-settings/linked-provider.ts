@@ -43,7 +43,7 @@ export function applyLinkedProviderSettings(
   // The official account-pool bridge can materialize direct API credentials
   // after EnvConfig is parsed. This bootstrap boundary intentionally observes
   // that runtime credential projection; request/status surfaces must not.
-  const openAiApiKey = config.openAiApiKey || process.env.OPENAI_API_KEY;
+  const openAiApiKey = process.env.OPENAI_API_KEY || config.openAiApiKey;
   if (openAiApiKey) {
     settings.OPENAI_API_KEY = openAiApiKey;
   }
@@ -59,7 +59,7 @@ export function applyLinkedProviderSettings(
         : "oauth";
   } else {
     const anthropicApiKey =
-      config.anthropicApiKey || process.env.ANTHROPIC_API_KEY;
+      process.env.ANTHROPIC_API_KEY || config.anthropicApiKey;
     if (anthropicApiKey) settings.ANTHROPIC_API_KEY = anthropicApiKey;
   }
 
