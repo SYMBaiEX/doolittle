@@ -8,7 +8,6 @@ import {
   dialog,
   ipcMain,
   Menu,
-  type MenuItemConstructorOptions,
   Notification,
   protocol,
   screen,
@@ -18,6 +17,7 @@ import {
 import type { DesktopCommand, WorkspacePickResult } from "../shared/contracts";
 import { desktopIpcChannels } from "../shared/ipc-channels";
 import { uiInterfaceChannels } from "../shared/ui-interface";
+import { installApplicationMenu } from "./application-menu";
 import { importSelectedAttachments } from "./attachment-import";
 import {
   BackendManager,
@@ -424,148 +424,6 @@ function reportWorkspacePickerError(error: unknown): void {
     );
   if (uiInterfaces) uiInterfaces.withProtectedDialogSync(show);
   else show();
-}
-
-function installApplicationMenu(): void {
-  const template: MenuItemConstructorOptions[] = [
-    ...(process.platform === "darwin"
-      ? [
-          {
-            label: app.name,
-            submenu: [
-              { role: "about" as const },
-              { type: "separator" as const },
-              {
-                label: "Settings…",
-                accelerator: "CommandOrControl+,",
-                click: () => sendAppCommand("settings"),
-              },
-              { type: "separator" as const },
-              { role: "services" as const },
-              { type: "separator" as const },
-              { role: "hide" as const },
-              { role: "hideOthers" as const },
-              { role: "unhide" as const },
-              { type: "separator" as const },
-              { role: "quit" as const },
-            ],
-          },
-        ]
-      : []),
-    {
-      label: "File",
-      submenu: [
-        {
-          label: "Open workspace…",
-          accelerator: "CommandOrControl+O",
-          click: () => void pickWorkspace().catch(reportWorkspacePickerError),
-        },
-        { type: "separator" },
-        {
-          label: "New conversation",
-          accelerator: "CommandOrControl+N",
-          click: () => sendAppCommand("new-chat"),
-        },
-        {
-          label: "Open command palette",
-          accelerator: "CommandOrControl+K",
-          click: () => sendAppCommand("command-palette"),
-        },
-        ...(process.platform === "darwin"
-          ? []
-          : [
-              { type: "separator" as const },
-              {
-                label: "Settings…",
-                accelerator: "CommandOrControl+,",
-                click: () => sendAppCommand("settings"),
-              },
-              { type: "separator" as const },
-              { role: "quit" as const },
-            ]),
-      ],
-    },
-    {
-      label: "Edit",
-      submenu: [
-        { role: "undo" },
-        { role: "redo" },
-        { type: "separator" },
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "selectAll" },
-      ],
-    },
-    {
-      label: "View",
-      submenu: [
-        {
-          label: "Toggle chat terminal",
-          accelerator: "CommandOrControl+J",
-          click: () => sendAppCommand("toggle-terminal"),
-        },
-        { type: "separator" },
-        {
-          label: "Toggle navigation",
-          accelerator: "CommandOrControl+Shift+B",
-          click: () => sendAppCommand("toggle-sidebar"),
-        },
-        {
-          label: "Toggle context panel",
-          accelerator: "CommandOrControl+Alt+I",
-          click: () => sendAppCommand("toggle-inspector"),
-        },
-        { type: "separator" },
-        { role: "resetZoom" },
-        { role: "zoomIn" },
-        { role: "zoomOut" },
-        { type: "separator" },
-        { role: "togglefullscreen" },
-      ],
-    },
-    {
-      label: "Interface",
-      submenu: [
-        {
-          label: "Restore default interface",
-          accelerator: "CommandOrControl+Shift+R",
-          click: () => uiInterfaces?.restoreDefault(),
-        },
-        {
-          label: "Install local interface…",
-          click: () =>
-            void uiInterfaces
-              ?.install()
-              .then(() => sendAppCommand("settings"))
-              .catch(reportInterfaceError),
-        },
-        {
-          label: "Manage interface access…",
-          click: () => sendAppCommand("settings"),
-        },
-        { type: "separator" },
-        {
-          label: "Stop all conversations",
-          click: () =>
-            void uiBackend
-              ?.stopAllOwnedConversations()
-              .catch(reportInterfaceError),
-        },
-      ],
-    },
-    {
-      label: "Window",
-      submenu: [
-        { role: "minimize" },
-        { role: "zoom" },
-        ...(process.platform === "darwin"
-          ? [{ type: "separator" as const }, { role: "front" as const }]
-          : [{ role: "close" as const }]),
-      ],
-    },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 function reportInterfaceError(): void {
@@ -1072,7 +930,15 @@ if (ownsSingleInstance)
       bots?.automations.cancelPendingValidations();
       uiInterfaces?.workspaceChanged();
     });
-    installApplicationMenu();
+    installApplicationMenu({
+      sendAppCommand,
+      pickWorkspace,
+      reportWorkspacePickerError,
+      restoreDefaultInterface: () => uiInterfaces?.restoreDefault(),
+      installInterface: () => uiInterfaces?.install(),
+      stopAllOwnedConversations: () => uiBackend?.stopAllOwnedConversations(),
+      reportInterfaceError,
+    });
     disposeIpc = registerIpc({
       ipcMain,
       backend,
