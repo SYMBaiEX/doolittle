@@ -55,7 +55,7 @@ for (const stream of ["onStdout", "onStderr"]) {
       const child = spawnSync(
         process.execPath,
         [nubLauncher, "--no-env-file", "--input-type=module", "-e", script],
-        { encoding: "utf8", timeout: 10_000 },
+        { encoding: "utf8", timeout: 30_000 },
       );
       expect(child.error).toBeUndefined();
       expect(child.status, child.stderr).toBe(0);

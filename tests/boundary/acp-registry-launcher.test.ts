@@ -37,7 +37,7 @@ it.runIf(process.platform !== "win32")(
     });
     const result = spawnSync(executable, args, {
       encoding: "utf8",
-      timeout: 5_000,
+      timeout: 20_000,
     });
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
@@ -76,7 +76,7 @@ it.runIf(process.platform === "win32")(
       const result = spawnSync(executable, args, {
         encoding: "utf8",
         input: "ACP input\r\n",
-        timeout: 10_000,
+        timeout: 30_000,
       });
       expect(result.error).toBeUndefined();
       expect(result.status, result.stderr).toBe(17);

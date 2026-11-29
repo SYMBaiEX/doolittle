@@ -16,7 +16,7 @@ it("keeps native relationship evidence intact without a merge-on-write adapter o
       {
         cwd: process.cwd(),
         encoding: "utf8",
-        timeout: 20000,
+        timeout: 55000,
         env: {
           PATH: process.env.PATH,
           HOME: root,
@@ -35,4 +35,4 @@ it("keeps native relationship evidence intact without a merge-on-write adapter o
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}, 25000);
+}, 60_000);

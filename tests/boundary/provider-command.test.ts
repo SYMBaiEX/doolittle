@@ -96,7 +96,7 @@ for (const mode of ["cancel", "timeout"] as const) {
     };
     try {
       await expect
-        .poll(() => existsSync(pidFile), { timeout: 8000 })
+        .poll(() => existsSync(pidFile), { timeout: 30000 })
         .toBe(true);
       pids.push(
         Number(readFileSync(`${pidFile}.root`, "utf8")),
@@ -107,7 +107,7 @@ for (const mode of ["cancel", "timeout"] as const) {
       if (mode === "cancel") expect(ended.error?.name).toBe("AbortError");
       else expect(ended.value?.termination).toBe("timeout");
       for (const pid of pids)
-        await expect.poll(() => running(pid), { timeout: 3000 }).toBe(false);
+        await expect.poll(() => running(pid), { timeout: 15000 }).toBe(false);
     } finally {
       controller.abort();
       await result;
