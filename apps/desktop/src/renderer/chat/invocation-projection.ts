@@ -1,7 +1,7 @@
 import type { RunToolActivity } from "@doolittle/contracts/run";
 import {
-  safeHttpMessageUrl,
   formatToolPayload,
+  safeHttpMessageUrl,
   type ToolActivity,
   type ToolActivityStatus,
   type WebSearchResult,
