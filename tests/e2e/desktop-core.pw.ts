@@ -819,8 +819,8 @@ test.describe("fresh native desktop", () => {
       const projectDisclosure = chat(section("Projects"), projectName);
       const projectChat = chat(section("Projects"), projectTitle);
       await expect(projectChat).toBeVisible();
-      await expect(chat(section("Recent"), recentTitle)).toBeVisible();
-      await expect(chat(section("General"), generalTitle)).toBeVisible();
+      await expect(chat(section("Today"), recentTitle)).toBeVisible();
+      await expect(chat(section("Older"), generalTitle)).toBeVisible();
       await projectDisclosure.click();
       await expect(projectDisclosure).toHaveAttribute("aria-expanded", "false");
       await expect(projectChat).toBeHidden();
@@ -848,7 +848,7 @@ test.describe("fresh native desktop", () => {
 
       await chooseFilter("General");
       await expect(projectChat).toBeHidden();
-      await expect(chat(section("General"), generalTitle)).toBeVisible();
+      await expect(chat(section("Older"), generalTitle)).toBeVisible();
       await expect(
         page
           .getByLabel("Conversation detail")
@@ -862,14 +862,14 @@ test.describe("fresh native desktop", () => {
         .click();
       await expect(chat(section("Pinned"), projectTitle)).toBeVisible();
       await expect(chat(history(), projectTitle)).toHaveCount(1);
-      await chat(section("Recent"), "Recent").click();
+      await chat(section("Today"), "Today").click();
       await expect(chat(history(), recentTitle)).toBeHidden();
 
       await desktop.restart();
       page = desktop.page;
       const pinnedChat = chat(section("Pinned"), projectTitle);
       await expect(pinnedChat).toBeVisible();
-      await expect(chat(section("Recent"), "Recent")).toHaveAttribute(
+      await expect(chat(section("Today"), "Today")).toHaveAttribute(
         "aria-expanded",
         "false",
       );
@@ -881,8 +881,8 @@ test.describe("fresh native desktop", () => {
         .click();
       await expect(pinnedChat).toBeHidden();
       await expect(chat(section("Projects"), projectTitle)).toBeVisible();
-      await chat(section("Recent"), "Recent").click();
-      await expect(chat(section("Recent"), recentTitle)).toBeVisible();
+      await chat(section("Today"), "Today").click();
+      await expect(chat(section("Today"), recentTitle)).toBeVisible();
     } finally {
       await desktop.dispose();
     }
