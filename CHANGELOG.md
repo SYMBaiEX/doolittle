@@ -8,7 +8,7 @@ ElizaOS 2.0 beta line.
 
 ## [0.1.3] - 2026-11-29
 
-Four rounds of harness reliability, run observability, and review depth —
+Six rounds of harness reliability, run observability, and review depth —
 the release that answers the failures users actually hit: silent runs,
 opaque deaths, raw markdown dumps, sign-in friction, and settings that
 jumped. First release delivered through the in-app updater.
@@ -93,6 +93,22 @@ jumped. First release delivered through the in-app updater.
 - Settings pages no longer jump on theme change: status announcements
   leave the layout flow entirely while remaining audible to screen
   readers.
+
+### Upstream alignment
+
+- Text-model routing migrated to upstream `ELIZA_BRAIN_PROVIDER` dynamic
+  dispatch — provider selection applies without restart, strict-pin
+  failures surface actionable copy. RESEARCH routing retained.
+- Beta-era planner completion shim retired; upstream owns the legacy
+  compatibility lane.
+- Dead coding-agent facade methods removed after full consumer audit.
+- Text-generation model types deduplicated to the upstream constant.
+
+### Tool activity
+
+- Sub-second tool completions echo in completed tense for 1.2 seconds —
+  fast shell/file actions are now actually visible instead of flashing
+  past. Presentation-only; completed tools are never shown as running.
 
 ## [0.1.2] - 2026-11-27
 
