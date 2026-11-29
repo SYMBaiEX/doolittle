@@ -9,28 +9,15 @@
         "src/themes.ts",
         "src/environment.ts"
       ],
-      "project": [
-        "src/**/*.ts",
-        "src/**/*.tsx"
-      ]
+      "project": ["src/**/*.ts", "src/**/*.tsx"]
     },
     "packages/agent": {
-      "entry": [
-        "src/native-tools/doolittle-probe.ts"
-      ],
-      "ignoreDependencies": [
-        "@electric-sql/pglite",
-        "sharp"
-      ],
-      "ignoreBinaries": [
-        "const",
-        "mkfifo"
-      ]
+      "entry": ["src/native-tools/doolittle-probe.ts"],
+      "ignoreDependencies": ["@electric-sql/pglite", "sharp"],
+      "ignoreBinaries": ["const", "mkfifo"]
     },
     "apps/desktop": {
-      "ignoreDependencies": [
-        "electron-builder"
-      ],
+      "ignoreDependencies": ["electron-builder"],
       "ignoreBinaries": [
         "ditto",
         "mkfifo",
@@ -49,40 +36,22 @@
       ]
     },
     "packages/plugins": {
-      "project": [
-        "doolittle-plugin/**/*.ts"
-      ]
+      "project": ["doolittle-plugin/**/*.ts"]
     },
     ".": {
-      "entry": [
-        "scripts/**/*.ts",
-        "tests/**/*.ts",
-        "*.config.ts"
-      ],
-      "project": [
-        "scripts/**/*.ts",
-        "tests/**/*.ts",
-        "*.config.ts"
-      ],
+      "entry": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts"],
+      "project": ["scripts/**/*.ts", "tests/**/*.ts", "*.config.ts"],
       "ignoreDependencies": [
         "scriptc",
         "@elizaos/plugin-sql",
         "@doolittle/alpha",
         "dotenv"
       ],
-      "ignoreBinaries": [
-        "locale"
-      ]
+      "ignoreBinaries": ["locale"]
     },
     "apps/cli": {
-      "entry": [
-        "src/index.ts",
-        "src/acp-server.ts",
-        "src/managed-runtime.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ],
+      "entry": ["src/index.ts", "src/acp-server.ts", "src/managed-runtime.ts"],
+      "project": ["src/**/*.ts"],
       "ignoreDependencies": [
         "@agentclientprotocol/codex-acp",
         "@elizaos/agent",
@@ -109,7 +78,5 @@
       ]
     }
   },
-  "ignoreWorkspaces": [
-    "vendor/elizaos/packages/*"
-  ]
+  "ignoreWorkspaces": ["vendor/elizaos/packages/*"]
 }
