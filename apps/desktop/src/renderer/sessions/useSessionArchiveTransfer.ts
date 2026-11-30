@@ -45,6 +45,11 @@ export function useSessionArchiveTransfer({
     try {
       const response = await desktopRequest<ExportResponse>(
         `/sessions/export?sessionId=${encodeURIComponent(selected.sessionId)}`,
+        "GET",
+        undefined,
+        undefined,
+        undefined,
+        selected.botId,
       );
       const url = URL.createObjectURL(
         new Blob([`${JSON.stringify(response.archive, null, 2)}\n`], {

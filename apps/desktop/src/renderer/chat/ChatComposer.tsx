@@ -7,8 +7,11 @@ import {
   CircleGauge,
   Ellipsis,
   FileText,
+  Film,
+  Image as ImageIcon,
   ListEnd,
   LoaderCircle,
+  Music2,
   Plus,
   Square,
   X,
@@ -27,6 +30,7 @@ import type {
   BackendState,
   CommandCatalogItem,
   ManagedAttachmentDescriptor,
+  ManagedAttachmentKind,
   RuntimeStatus,
 } from "../../shared/contracts";
 import { buildSkillCatalogEntries } from "../catalog-entry-models";
@@ -57,6 +61,7 @@ import {
 import { asArray, asRecord, useApiResource } from "../lib";
 import type { ProjectLike, ProjectScope } from "../project-manager/models";
 import { useWorkspaceState } from "../session-workspace/chat-workspace-store";
+import { useAttachmentContent } from "./attachment-preview";
 import { ContextCapsuleIcon, contextCapsuleLabel } from "./ContextCapsuleIcon";
 import type { ChatMemoryMatchState, RunReceiptStore } from "./models";
 import {
@@ -114,9 +119,61 @@ export function chatApprovalHeightBudget(
 
 export type { ChatWorkspaceTarget };
 
+const draftAttachmentIcons = {
+  audio: Music2,
+  document: FileText,
+  image: ImageIcon,
+  video: Film,
+} satisfies Record<ManagedAttachmentKind, typeof FileText>;
+
+function DraftAttachmentIcon({ kind }: { kind: ManagedAttachmentKind }) {
+  return (
+    <UiIcon
+      className="chat-file-context-chip__icon"
+      icon={draftAttachmentIcons[kind]}
+      size="xs"
+    />
+  );
+}
+
+function DraftImageAttachmentVisual({
+  attachment,
+  botId,
+}: {
+  attachment: ManagedAttachmentDescriptor;
+  botId?: string;
+}) {
+  const state = useAttachmentContent(attachment, botId, true);
+  if (state.status === "ready") {
+    return (
+      <img
+        alt=""
+        className="chat-file-context-chip__image"
+        src={state.objectUrl}
+      />
+    );
+  }
+  return <DraftAttachmentIcon kind="image" />;
+}
+
+function DraftAttachmentVisual({
+  attachment,
+  botId,
+}: {
+  attachment: ManagedAttachmentDescriptor;
+  botId?: string;
+}) {
+  if (attachment.kind !== "image") {
+    return <DraftAttachmentIcon kind={attachment.kind} />;
+  }
+  return <DraftImageAttachmentVisual attachment={attachment} botId={botId} />;
+}
+
 export interface ChatComposerProps {
   bot?: import("@doolittle/contracts/bots").BotSummary;
   approvalBotId: string;
+  /** Bot owning the managed draft attachments; defaults to the approval bot. */
+  attachmentBotId?: string;
   approvalsVisible?: boolean;
   workspaceNotice?: ReactNode;
   activeProject?: {
@@ -181,6 +238,8 @@ export interface ChatComposerProps {
   selectCommandSuggestion: (command: CommandCatalogItem) => void;
   commandCatalog: { commands: CommandCatalogItem[]; error: string };
   pickContextFiles: () => void | Promise<void>;
+  /** Imports user-pasted or dropped files through the managed attachment store. */
+  importContextFiles: (files: readonly File[]) => Promise<boolean>;
   importAndTranscribeRecording: (
     bytes: Uint8Array,
     mimeType: VoiceRecorderMime,
@@ -202,6 +261,7 @@ export interface ChatComposerProps {
 export function ChatComposer({
   bot,
   approvalBotId,
+  attachmentBotId,
   approvalsVisible = true,
   workspaceNotice,
   activeProject,
@@ -256,6 +316,7 @@ export function ChatComposer({
   selectCommandSuggestion,
   commandCatalog,
   pickContextFiles,
+  importContextFiles,
   importAndTranscribeRecording,
   insertDictationTranscript,
   selectedContext,
@@ -464,6 +525,7 @@ export function ChatComposer({
     typeof window === "undefined" ? [] : loadPromptLibrary(window.localStorage),
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [attachmentDropActive, setAttachmentDropActive] = useState(false);
   const toolsRef = useRef<HTMLDetailsElement>(null);
   const toolsOwnerRef = useRef(selectedId);
 
@@ -627,10 +689,40 @@ export function ChatComposer({
     setDetailsOpen(false);
   }, [canInspectContext]);
 
+  const managedAttachmentBotId = attachmentBotId || approvalBotId || undefined;
+
   return (
     <ComposerFrame
       as="form"
       className="chat-composer"
+      data-attachment-drop={attachmentDropActive ? "active" : undefined}
+      onDragEnter={(event) => {
+        if (!canDraft || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setAttachmentDropActive(true);
+      }}
+      onDragLeave={(event) => {
+        if (
+          event.relatedTarget instanceof Node &&
+          event.currentTarget.contains(event.relatedTarget)
+        )
+          return;
+        setAttachmentDropActive(false);
+      }}
+      onDragOver={(event) => {
+        if (!canDraft || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        setAttachmentDropActive(true);
+      }}
+      onDrop={(event) => {
+        const files = Array.from(event.dataTransfer.files);
+        if (files.length === 0) return;
+        event.preventDefault();
+        setAttachmentDropActive(false);
+        if (!canDraft) return;
+        void importContextFiles(files);
+      }}
       onSubmit={onSubmit}
       ref={formRef}
       style={
@@ -804,11 +896,15 @@ export function ChatComposer({
         >
           {attachedFiles.map((attachment) => (
             <li className="chat-file-context-chip" key={attachment.id}>
-              <UiIcon
-                className="chat-file-context-chip__icon"
-                icon={FileText}
-                size="xs"
-              />
+              <span
+                aria-hidden="true"
+                className="chat-file-context-chip__preview"
+              >
+                <DraftAttachmentVisual
+                  attachment={attachment}
+                  botId={managedAttachmentBotId}
+                />
+              </span>
               <span
                 className="chat-file-context-chip__name"
                 title={`${attachment.name} · ${attachment.kind} · ${attachmentSize(attachment.sizeBytes)}`}
@@ -827,7 +923,7 @@ export function ChatComposer({
           ))}
           <li className="chat-file-context-summary">
             <span
-              title={`${MAX_MESSAGE_ATTACHMENTS} files or 50 MB per message`}
+              title={`${MAX_MESSAGE_ATTACHMENTS} files, 20 MB each, 50 MB total per message`}
             >
               {attachedFiles.length}{" "}
               {attachedFiles.length === 1 ? "file" : "files"}
@@ -982,6 +1078,11 @@ export function ChatComposer({
         </div>
       ) : null}
       <div className="chat-composer-main">
+        {attachmentDropActive ? (
+          <div className="chat-composer-drop-status" role="status">
+            Drop files to attach them
+          </div>
+        ) : null}
         <ElizaTextarea
           className="chat-composer-input"
           aria-activedescendant={activeCommandId}
@@ -1007,6 +1108,12 @@ export function ChatComposer({
             setDraft(event.target.value);
             setCommandMenuDismissed(false);
             setCommandSelection(0);
+          }}
+          onPaste={(event) => {
+            const files = Array.from(event.clipboardData?.files ?? []);
+            if (!canDraft || files.length === 0) return;
+            event.preventDefault();
+            void importContextFiles(files);
           }}
           onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
             if (
@@ -1103,7 +1210,11 @@ export function ChatComposer({
             disabled={attachmentImporting}
             onClick={() => void pickContextFiles()}
             size="sm"
-            title={attachmentImporting ? "Importing files" : "Attach files"}
+            title={
+              attachmentImporting
+                ? "Importing files"
+                : "Attach files, or paste or drop them into the composer"
+            }
             type="button"
             variant="secondary"
           >
@@ -1271,7 +1382,8 @@ export function ChatComposer({
         </div>
       </div>
       <small className="sr-only" id={controlId("chat-composer-hint")}>
-        {sendControl.hiddenHint} Shift Enter for a new line.
+        {sendControl.hiddenHint} Shift Enter for a new line. Paste or drop files
+        to attach them.
       </small>
       {detailsOpen && canInspectContext ? (
         <div

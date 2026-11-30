@@ -148,6 +148,11 @@ const bridge: DoolittleDesktopBridge = {
       desktopIpcChannels.invoke.dialogPickChatAttachments,
       botId,
     ),
+  importChatAttachments: (request) =>
+    ipcRenderer.invoke(
+      desktopIpcChannels.invoke.chatImportAttachments,
+      request,
+    ),
   discardChatAttachments: (request) =>
     ipcRenderer.invoke(
       desktopIpcChannels.invoke.chatDiscardAttachments,

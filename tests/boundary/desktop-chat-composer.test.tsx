@@ -15,7 +15,10 @@ import {
   ChatWorkspaceProvider,
   useWorkspaceState,
 } from "../../apps/desktop/src/renderer/session-workspace/chat-workspace-store";
-import type { DesktopRunUpdate } from "../../apps/desktop/src/shared/contracts";
+import type {
+  DesktopRunUpdate,
+  ManagedAttachmentDescriptor,
+} from "../../apps/desktop/src/shared/contracts";
 
 interface ReceiptHarnessApi {
   write?: (receipts: RunReceiptStore) => void;
@@ -92,6 +95,7 @@ function composer() {
     selectCommandSuggestion: vi.fn(),
     commandCatalog: { commands: [], error: "" },
     pickContextFiles: vi.fn(),
+    importContextFiles: vi.fn(),
     importAndTranscribeRecording: async () => ({ transcriptText: "" }),
     insertDictationTranscript: vi.fn(),
     selectedContextPercent: 0,
@@ -153,6 +157,68 @@ it("leaves IME confirmation and multiline input to the text field", () => {
   }
 });
 
+it("routes pasted and dropped files to managed attachment import", () => {
+  const view = composer();
+  const importContextFiles = vi.fn();
+  try {
+    view.render({ importContextFiles });
+    const input = view.query<HTMLTextAreaElement>("textarea");
+    if (!input) throw new Error("Composer input did not mount.");
+    const file = new File(["attachment text"], "notes.txt", {
+      type: "text/plain",
+    });
+
+    const textPasteEvent = new Event("paste", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(textPasteEvent, "clipboardData", {
+      value: { files: [], getData: () => "plain text" },
+    });
+    act(() => input.dispatchEvent(textPasteEvent));
+    expect(textPasteEvent.defaultPrevented).toBe(false);
+    expect(importContextFiles).not.toHaveBeenCalled();
+
+    const pasteEvent = new Event("paste", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(pasteEvent, "clipboardData", {
+      value: { files: [file] },
+    });
+    act(() => input.dispatchEvent(pasteEvent));
+    expect(pasteEvent.defaultPrevented).toBe(true);
+    expect(importContextFiles).toHaveBeenNthCalledWith(1, [file]);
+
+    const dragEvent = new Event("dragover", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(dragEvent, "dataTransfer", {
+      value: { types: ["Files"], files: [], dropEffect: "none" },
+    });
+    act(() => input.dispatchEvent(dragEvent));
+    expect(dragEvent.defaultPrevented).toBe(true);
+    expect(
+      view.query<HTMLElement>(".chat-composer-drop-status")?.textContent,
+    ).toBe("Drop files to attach them");
+
+    const dropEvent = new Event("drop", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(dropEvent, "dataTransfer", {
+      value: { types: ["Files"], files: [file], dropEffect: "copy" },
+    });
+    act(() => input.dispatchEvent(dropEvent));
+    expect(dropEvent.defaultPrevented).toBe(true);
+    expect(importContextFiles).toHaveBeenNthCalledWith(2, [file]);
+    expect(view.query<HTMLElement>(".chat-composer-drop-status")).toBeNull();
+  } finally {
+    view.dispose();
+  }
+});
+
 it("keeps queue submission separate from stopping the active run", () => {
   const view = composer();
   try {
@@ -166,7 +232,9 @@ it("keeps queue submission separate from stopping the active run", () => {
     );
     expect(
       view.query<HTMLElement>("#chat-composer-hint-chat-1")?.textContent,
-    ).toBe("Enter to queue. Escape to stop. Shift Enter for a new line.");
+    ).toBe(
+      "Enter to queue. Escape to stop. Shift Enter for a new line. Paste or drop files to attach them.",
+    );
     expect(view.key("Enter")).toBe(true);
     expect(view.onSubmit).toHaveBeenCalledOnce();
     expect(view.key("Escape")).toBe(true);
@@ -206,7 +274,7 @@ it("presents steer as an honest offer with queue fallback, never a promise", () 
     expect(
       view.query<HTMLElement>("#chat-composer-hint-chat-1")?.textContent,
     ).toBe(
-      "Enter to offer steering. Escape to stop. Shift Enter for a new line.",
+      "Enter to offer steering. Escape to stop. Shift Enter for a new line. Paste or drop files to attach them.",
     );
     expect(view.key("Enter")).toBe(true);
     expect(view.onSubmit).toHaveBeenCalledOnce();
@@ -256,7 +324,7 @@ it("shows a disabled queue control when an active-run draft cannot queue", () =>
     expect(
       view.query<HTMLElement>("#chat-composer-hint-chat-1")?.textContent,
     ).toBe(
-      "Queueing is unavailable for this draft. Escape to stop. Shift Enter for a new line.",
+      "Queueing is unavailable for this draft. Escape to stop. Shift Enter for a new line. Paste or drop files to attach them.",
     );
     expect(view.key("Enter")).toBe(true);
     expect(view.onSubmit).not.toHaveBeenCalled();
@@ -698,5 +766,106 @@ it("hides the workspace picker once a chat is bound", () => {
     expect(trigger()).not.toBeNull();
   } finally {
     view.dispose();
+  }
+});
+
+it("renders draft image previews only from verified managed bytes", async () => {
+  const view = composer();
+  const previousBridge = Object.getOwnPropertyDescriptor(window, "doolittle");
+  const previousCreateObjectUrl = URL.createObjectURL;
+  const previousRevokeObjectUrl = URL.revokeObjectURL;
+  const image: ManagedAttachmentDescriptor = {
+    id: "4c0d1a2e-6f0e-4a1e-8a6d-9f3c9c0f1a10",
+    name: "draft-image.png",
+    kind: "image",
+    mimeType: "image/png",
+    sizeBytes: 4,
+    sha256: "a".repeat(64),
+  };
+  const bridge = {
+    readChatAttachment: vi.fn(async () => ({
+      descriptor: image,
+      bytes: new Uint8Array([1, 2, 3, 4]),
+    })),
+  };
+  Object.defineProperty(window, "doolittle", {
+    configurable: true,
+    value: bridge,
+  });
+  URL.createObjectURL = vi.fn(
+    () => "blob:draft-image",
+  ) as unknown as typeof URL.createObjectURL;
+  URL.revokeObjectURL = vi.fn() as unknown as typeof URL.revokeObjectURL;
+  try {
+    view.render({
+      attachedFiles: [image],
+      attachmentBotId: "bot-a",
+      attachmentTotalBytes: image.sizeBytes,
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(bridge.readChatAttachment).toHaveBeenCalledExactlyOnceWith({
+      attachmentId: image.id,
+      botId: "bot-a",
+    });
+    const preview = view.query<HTMLImageElement>(
+      ".chat-file-context-chip__image",
+    );
+    expect(preview?.getAttribute("src")).toBe("blob:draft-image");
+    expect(preview?.getAttribute("alt")).toBe("");
+    expect(
+      view.query<HTMLElement>(".chat-file-context-chip__name")?.textContent,
+    ).toBe("draft-image.png");
+  } finally {
+    view.dispose();
+    if (previousBridge)
+      Object.defineProperty(window, "doolittle", previousBridge);
+    else Reflect.deleteProperty(window, "doolittle");
+    URL.createObjectURL = previousCreateObjectUrl;
+    URL.revokeObjectURL = previousRevokeObjectUrl;
+  }
+});
+
+it("does not read draft bytes for attachments without an image preview", async () => {
+  const view = composer();
+  const previousBridge = Object.getOwnPropertyDescriptor(window, "doolittle");
+  const documentAttachment: ManagedAttachmentDescriptor = {
+    id: "4c0d1a2e-6f0e-4a1e-8a6d-9f3c9c0f1a11",
+    name: "spec.pdf",
+    kind: "document",
+    mimeType: "application/pdf",
+    sizeBytes: 128,
+    sha256: "b".repeat(64),
+  };
+  const bridge = { readChatAttachment: vi.fn() };
+  Object.defineProperty(window, "doolittle", {
+    configurable: true,
+    value: bridge,
+  });
+  try {
+    view.render({
+      attachedFiles: [documentAttachment],
+      attachmentBotId: "bot-a",
+      attachmentTotalBytes: documentAttachment.sizeBytes,
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(bridge.readChatAttachment).not.toHaveBeenCalled();
+    expect(view.query(".chat-file-context-chip__image")).toBeNull();
+    expect(
+      view.query<HTMLElement>(".chat-file-context-chip__name")?.textContent,
+    ).toBe("spec.pdf");
+  } finally {
+    view.dispose();
+    if (previousBridge)
+      Object.defineProperty(window, "doolittle", previousBridge);
+    else Reflect.deleteProperty(window, "doolittle");
   }
 });

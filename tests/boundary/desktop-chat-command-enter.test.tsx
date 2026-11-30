@@ -65,6 +65,7 @@ function composer() {
     selectCommandSuggestion,
     commandCatalog: { commands: [reviewCommand], error: "" },
     pickContextFiles: vi.fn(),
+    importContextFiles: vi.fn(),
     importAndTranscribeRecording: async () => ({ transcriptText: "" }),
     insertDictationTranscript: vi.fn(),
     selectedContextPercent: 0,

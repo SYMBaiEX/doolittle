@@ -76,6 +76,16 @@
   padding: 10px var(--composer-inset) 4px;
 }
 
+.chat-composer-drop-status {
+  width: fit-content;
+  margin-block-end: 4px;
+  padding: 2px 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--text-soft);
+  font-size: var(--text-meta);
+}
+
 .chat-composer .chat-composer-input {
   width: 100%;
   min-width: 0;
@@ -92,6 +102,10 @@
   caret-color: var(--text);
   font-size: var(--text-conversation, 16px);
   line-height: 1.5;
+}
+
+.chat-composer[data-attachment-drop="active"] .chat-composer-input {
+  background: var(--surface-soft);
 }
 
 .chat-composer .chat-composer-input::placeholder {
@@ -480,6 +494,24 @@
 
 .chat-file-context-chip {
   max-width: min(100%, 240px);
+}
+
+.chat-file-context-chip__preview {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(var(--radius-xs) - 1px);
+  color: var(--muted);
+}
+
+.chat-file-context-chip__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .chat-file-context-chip__icon,

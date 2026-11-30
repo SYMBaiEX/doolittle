@@ -4,6 +4,7 @@ import type {
   AttachmentCleanupRequest,
   AttachmentContentRequest,
   AttachmentSelection,
+  ChatAttachmentImportRequest,
   DesktopCommand,
   DesktopCommandRequest,
   DesktopCommandResult,
@@ -76,6 +77,9 @@ export interface DoolittleDesktopBridge {
   pickProjectFiles(): Promise<ProjectResourceSelection>;
   pickProjectFolders(purpose?: "chat"): Promise<ProjectResourceSelection>;
   pickChatAttachments(botId?: string): Promise<AttachmentSelection>;
+  importChatAttachments(
+    request: ChatAttachmentImportRequest,
+  ): Promise<AttachmentSelection>;
   discardChatAttachments(request: AttachmentCleanupRequest): Promise<void>;
   commitChatAttachments(request: AttachmentCleanupRequest): Promise<void>;
   readChatAttachment(

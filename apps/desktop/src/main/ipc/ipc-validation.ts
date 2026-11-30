@@ -9,6 +9,7 @@ import type {
   AttachmentCleanupRequest,
   AttachmentContentRequest,
   AttachmentSelection,
+  ChatAttachmentImportRequest,
   ChatRequest,
   DesktopCommandRequest,
   DesktopLifecycleState,
@@ -28,6 +29,7 @@ import type {
   WorkspacePickResult,
   WorkspaceState,
 } from "../../shared/contracts";
+import { ATTACHMENT_IMPORT_LIMITS } from "../attachment-import";
 import type { BackendManager } from "../backend";
 import type { BotProcessRegistry } from "../bot-process-registry";
 import type { DesktopExecutionAdmission } from "../execution-admission";
@@ -36,6 +38,7 @@ import type { DesktopUpdateController } from "../update-state";
 import {
   fullyDecodeComponent,
   hasControlCharacters,
+  hasFilenameControlCharacters,
   isRecord,
   isSafeResourceId,
 } from "./input-validation";
@@ -103,6 +106,9 @@ export interface RegisterIpcDependencies {
   workspace: WorkspaceIpcController;
   sensitiveActionDependencies?: SensitiveActionIpcDependencies;
   pickChatAttachments?: (botId?: string) => Promise<AttachmentSelection>;
+  importChatAttachments?: (
+    request: ChatAttachmentImportRequest,
+  ) => AttachmentSelection;
   pickProjectFiles?: () => Promise<ProjectResourceSelection>;
   pickProjectFolders?: (purpose?: "chat") => Promise<ProjectResourceSelection>;
   importRecordedAudio?: (
@@ -151,6 +157,61 @@ export function validateAttachmentContentRequest(
   }
   return {
     attachmentId: value.attachmentId.toLowerCase(),
+    ...(value.botId === undefined ? {} : { botId: value.botId }),
+  };
+}
+
+export function validateChatAttachmentImportRequest(
+  value: unknown,
+): ChatAttachmentImportRequest {
+  if (!isRecord(value) || !Array.isArray(value.files)) {
+    throw new Error("An attachment import request is required.");
+  }
+  if (
+    value.files.length === 0 ||
+    value.files.length > ATTACHMENT_IMPORT_LIMITS.maxCount
+  ) {
+    throw new Error(
+      `Select between 1 and ${ATTACHMENT_IMPORT_LIMITS.maxCount} attachments.`,
+    );
+  }
+  if (value.botId !== undefined && !isBotId(value.botId)) {
+    throw new Error("Attachment bot identity is invalid.");
+  }
+
+  let totalBytes = 0;
+  const files = value.files.map((input) => {
+    if (!isRecord(input) || typeof input.name !== "string") {
+      throw new Error("Attachment import entries are invalid.");
+    }
+    const name = input.name;
+    if (
+      name.length === 0 ||
+      name === "." ||
+      name === ".." ||
+      Buffer.byteLength(name, "utf8") > ATTACHMENT_IMPORT_LIMITS.maxNameBytes ||
+      hasFilenameControlCharacters(name)
+    ) {
+      throw new Error("Attachment import names are invalid.");
+    }
+    if (!(input.bytes instanceof Uint8Array)) {
+      throw new Error(`Attachment content for "${name}" is invalid.`);
+    }
+    if (input.bytes.byteLength > ATTACHMENT_IMPORT_LIMITS.maxFileBytes) {
+      throw new Error(
+        `"${name}" exceeds the ${ATTACHMENT_IMPORT_LIMITS.maxFileBytes / 1024 / 1024} MB file limit.`,
+      );
+    }
+    totalBytes += input.bytes.byteLength;
+    return { name, bytes: input.bytes };
+  });
+  if (totalBytes > ATTACHMENT_IMPORT_LIMITS.maxTotalBytes) {
+    throw new Error(
+      `Selected attachments exceed the ${ATTACHMENT_IMPORT_LIMITS.maxTotalBytes / 1024 / 1024} MB combined limit.`,
+    );
+  }
+  return {
+    files,
     ...(value.botId === undefined ? {} : { botId: value.botId }),
   };
 }

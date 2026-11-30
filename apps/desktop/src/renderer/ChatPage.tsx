@@ -582,6 +582,7 @@ export function ChatSessionPanel({
     setAttachmentValidationError,
     cleanupManagedAttachments,
     pickContextFiles,
+    importContextFiles,
     importAndTranscribeRecording,
     removeContextFile,
   } = useChatAttachments({
@@ -1923,6 +1924,7 @@ export function ChatSessionPanel({
           <ChatComposer
             bot={currentBot}
             approvalBotId={currentBotId}
+            attachmentBotId={currentBotId}
             approvalsVisible={approvalsVisible}
             workspaceNotice={
               hasDispatchNotice ? (
@@ -2096,6 +2098,7 @@ export function ChatSessionPanel({
             selectCommandSuggestion={selectCommandSuggestion}
             commandCatalog={commandCatalog}
             pickContextFiles={pickContextFiles}
+            importContextFiles={importContextFiles}
             importAndTranscribeRecording={importAndTranscribeRecording}
             insertDictationTranscript={insertDictationTranscript}
             selectedContext={selectedContext}

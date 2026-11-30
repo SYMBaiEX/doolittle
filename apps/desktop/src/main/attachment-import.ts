@@ -218,6 +218,31 @@ function validateDisplayName(inputPath: string): string {
   return name;
 }
 
+function prepareAttachmentContents(
+  contents: Buffer,
+  name: string,
+): PreparedAttachment {
+  const mimeType = detectMime(contents, name);
+  if (!mimeType) {
+    throw new AttachmentImportError(
+      "unsupported_file",
+      `"${name}" is not a supported image, document, audio, or video file.`,
+    );
+  }
+
+  return {
+    contents,
+    descriptor: {
+      name,
+      kind: kindForMime(mimeType),
+      mimeType,
+      sizeBytes: contents.byteLength,
+      sha256: createHash("sha256").update(contents).digest("hex"),
+    },
+    storedExtension: STORED_EXTENSION_BY_MIME[mimeType] ?? ".txt",
+  };
+}
+
 function prepareAttachment(inputPath: string): PreparedAttachment {
   if (typeof inputPath !== "string" || inputPath.length === 0) {
     throw new AttachmentImportError(
@@ -243,25 +268,7 @@ function prepareAttachment(inputPath: string): PreparedAttachment {
       canonicalPath,
       ATTACHMENT_IMPORT_LIMITS.maxFileBytes,
     );
-    const mimeType = detectMime(contents, name);
-    if (!mimeType) {
-      throw new AttachmentImportError(
-        "unsupported_file",
-        `"${name}" is not a supported image, document, audio, or video file.`,
-      );
-    }
-
-    return {
-      contents,
-      descriptor: {
-        name,
-        kind: kindForMime(mimeType),
-        mimeType,
-        sizeBytes: contents.byteLength,
-        sha256: createHash("sha256").update(contents).digest("hex"),
-      },
-      storedExtension: STORED_EXTENSION_BY_MIME[mimeType] ?? ".txt",
-    };
+    return prepareAttachmentContents(contents, name);
   } catch (error) {
     if (error instanceof AttachmentImportError) throw error;
     if (error instanceof RegularFileError) {
@@ -291,38 +298,44 @@ function removeIfPresent(path: string): void {
   if (existsSync(path)) rmSync(path, { force: true });
 }
 
-export function importSelectedAttachments(
-  inputPaths: readonly string[],
-  runtimeDataDir: string,
-): ManagedAttachmentDescriptor[] {
-  if (
-    !Array.isArray(inputPaths) ||
-    inputPaths.length === 0 ||
-    inputPaths.length > ATTACHMENT_IMPORT_LIMITS.maxCount
-  ) {
+function assertImportSelectionSize(count: number): void {
+  if (count === 0 || count > ATTACHMENT_IMPORT_LIMITS.maxCount) {
     throw new AttachmentImportError(
       "invalid_selection",
       `Select between 1 and ${ATTACHMENT_IMPORT_LIMITS.maxCount} attachments.`,
     );
   }
+}
+
+function assertRuntimeDataDir(runtimeDataDir: string): void {
   if (typeof runtimeDataDir !== "string" || runtimeDataDir.length === 0) {
     throw new AttachmentImportError(
       "import_failed",
       "The managed attachment directory is unavailable.",
     );
   }
+}
 
-  const prepared = inputPaths.map(prepareAttachment);
-  const totalBytes = prepared.reduce(
-    (sum, attachment) => sum + attachment.descriptor.sizeBytes,
-    0,
-  );
+function assertSelectionBytes(totalBytes: number): void {
   if (totalBytes > ATTACHMENT_IMPORT_LIMITS.maxTotalBytes) {
     throw new AttachmentImportError(
       "selection_too_large",
       `Selected attachments exceed the ${ATTACHMENT_IMPORT_LIMITS.maxTotalBytes / 1024 / 1024} MB combined limit.`,
     );
   }
+}
+
+function storePreparedAttachments(
+  prepared: readonly PreparedAttachment[],
+  runtimeDataDir: string,
+): ManagedAttachmentDescriptor[] {
+  assertRuntimeDataDir(runtimeDataDir);
+  assertSelectionBytes(
+    prepared.reduce(
+      (sum, attachment) => sum + attachment.descriptor.sizeBytes,
+      0,
+    ),
+  );
 
   const attachmentsDir = resolve(runtimeDataDir, "attachments");
   mkdirSync(attachmentsDir, { recursive: true, mode: 0o700 });
@@ -381,4 +394,78 @@ export function importSelectedAttachments(
   }
 
   return descriptors;
+}
+
+export function importSelectedAttachments(
+  inputPaths: readonly string[],
+  runtimeDataDir: string,
+): ManagedAttachmentDescriptor[] {
+  if (!Array.isArray(inputPaths)) assertImportSelectionSize(0);
+  assertImportSelectionSize(inputPaths.length);
+  return storePreparedAttachments(
+    inputPaths.map(prepareAttachment),
+    runtimeDataDir,
+  );
+}
+
+export interface ManagedAttachmentContentInput {
+  name: string;
+  bytes: Uint8Array;
+}
+
+function copyImportBytes(bytes: Uint8Array, name: string): Buffer {
+  if (!(bytes instanceof Uint8Array)) {
+    throw new AttachmentImportError(
+      "invalid_selection",
+      `Attachment content for "${name}" is invalid.`,
+    );
+  }
+  if (bytes.byteLength > ATTACHMENT_IMPORT_LIMITS.maxFileBytes) {
+    throw new AttachmentImportError(
+      "file_too_large",
+      `"${name}" exceeds the ${ATTACHMENT_IMPORT_LIMITS.maxFileBytes / 1024 / 1024} MB file limit.`,
+    );
+  }
+  // Copy before staging. Renderer-owned IPC memory must not be retained or
+  // mutated while the managed store writes and hashes its canonical payload.
+  const copy = Buffer.allocUnsafe(bytes.byteLength);
+  copy.set(bytes);
+  return copy;
+}
+
+/** Imports clipboard/drag payloads whose bytes were supplied by the renderer. */
+export function importAttachmentContents(
+  inputs: readonly ManagedAttachmentContentInput[],
+  runtimeDataDir: string,
+): ManagedAttachmentDescriptor[] {
+  if (!Array.isArray(inputs)) assertImportSelectionSize(0);
+  assertImportSelectionSize(inputs.length);
+  const validated = inputs.map((input) => {
+    if (!input || typeof input.name !== "string") {
+      throw new AttachmentImportError(
+        "invalid_selection",
+        "Attachment content is invalid.",
+      );
+    }
+    const name = validateDisplayName(input.name);
+    if (!(input.bytes instanceof Uint8Array)) {
+      throw new AttachmentImportError(
+        "invalid_selection",
+        `Attachment content for "${name}" is invalid.`,
+      );
+    }
+    return { name, bytes: input.bytes };
+  });
+  assertSelectionBytes(
+    validated.reduce((sum, input) => sum + input.bytes.byteLength, 0),
+  );
+  return storePreparedAttachments(
+    validated.map((input) =>
+      prepareAttachmentContents(
+        copyImportBytes(input.bytes, input.name),
+        input.name,
+      ),
+    ),
+    runtimeDataDir,
+  );
 }
