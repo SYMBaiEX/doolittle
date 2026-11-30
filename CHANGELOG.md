@@ -6,6 +6,28 @@ ElizaOS 2.0 beta line.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
+The update-install repair release. The v0.1.4 rollout exposed a defect in
+the install path itself: clicking "Install and restart" closed the window
+but the installer aborted because the application never finished quitting,
+leaving the update permanently uninstalled until a force-close intervened.
+
+### Fixed
+
+- **Update installs can no longer strand on the quit gate.** The graceful
+  shutdown wait is now bounded — after ten seconds without runtime
+  confirmation the application quits anyway, since an application that
+  cannot quit is worse than a degraded shutdown. Runtimes also begin
+  stopping _before_ the install termination arrives, so the installer
+  meets an already-draining process instead of a cancelled quit
+  (50188a59).
+- **Stale install offers are refused.** A download marker at or below the
+  running version — debris from an install that already happened — is
+  cleared at startup and on every update check, so the freshly updated
+  app no longer offers to install the version it is already running
+  (50188a59).
+
 ## [0.1.4] - 2026-11-30
 
 The chat redesign release. Eight rounds rebuilding the conversation
