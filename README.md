@@ -10,7 +10,7 @@ Install the Node version in [`.node-version`](.node-version), clone this
 repository, and run the source installer from the checkout root.
 
 ```sh
-git clone https://github.com/SYMBaiEX/doolittle.git
+git clone https://github.com/doolittle-ai/doolittle.git
 cd doolittle
 bash scripts/install.sh
 ```

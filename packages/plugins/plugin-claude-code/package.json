@@ -21,10 +21,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SYMBaiEX/doolittle.git",
+    "url": "git+https://github.com/doolittle-ai/doolittle.git",
     "directory": "packages/plugins/plugin-claude-code"
   },
-  "homepage": "https://github.com/SYMBaiEX/doolittle/tree/main/packages/plugins/plugin-claude-code",
+  "homepage": "https://github.com/doolittle-ai/doolittle/tree/main/packages/plugins/plugin-claude-code",
   "publishConfig": {
     "access": "public"
   },

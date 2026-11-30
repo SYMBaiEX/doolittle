@@ -20,10 +20,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SYMBaiEX/doolittle.git",
+    "url": "git+https://github.com/doolittle-ai/doolittle.git",
     "directory": "packages/plugins/provider-transport"
   },
-  "homepage": "https://github.com/SYMBaiEX/doolittle/tree/main/packages/plugins/provider-transport",
+  "homepage": "https://github.com/doolittle-ai/doolittle/tree/main/packages/plugins/provider-transport",
   "publishConfig": {
     "access": "public"
   },

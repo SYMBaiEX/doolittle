@@ -2,7 +2,7 @@
   "name": "@doolittle/desktop",
   "version": "0.1.5",
   "description": "Native desktop application for the Doolittle ElizaOS agent runtime",
-  "homepage": "https://github.com/SYMBaiEX/doolittle",
+  "homepage": "https://github.com/doolittle-ai/doolittle",
   "author": {
     "name": "SYMBaiEX",
     "email": "solsymbaiex@gmail.com"
@@ -93,7 +93,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "SYMBaiEX",
+        "owner": "doolittle-ai",
         "repo": "doolittle",
         "releaseType": "release"
       }

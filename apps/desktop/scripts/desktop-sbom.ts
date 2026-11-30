@@ -127,7 +127,7 @@ export function createDesktopSpdxDocument({
       creators: ["Organization: SYMBaiEX", "Tool: Doolittle desktop SBOM"],
     },
     dataLicense: "CC0-1.0",
-    documentNamespace: `https://github.com/SYMBaiEX/doolittle/sbom/${commit}/desktop/${platform}`,
+    documentNamespace: `https://github.com/doolittle-ai/doolittle/sbom/${commit}/desktop/${platform}`,
     name: `Doolittle desktop ${platform}`,
     packages: [root, ...dependencyPackages],
     relationships: [
@@ -170,7 +170,7 @@ export function validateDesktopSpdxDocument(
     document.spdxVersion !== "SPDX-2.3" ||
     document.dataLicense !== "CC0-1.0" ||
     document.documentNamespace !==
-      `https://github.com/SYMBaiEX/doolittle/sbom/${expected.commit}/desktop/${expected.platform}` ||
+      `https://github.com/doolittle-ai/doolittle/sbom/${expected.commit}/desktop/${expected.platform}` ||
     document.name !== `Doolittle desktop ${expected.platform}` ||
     document.creationInfo?.comment !== comment ||
     document.creationInfo.creators?.join("|") !==

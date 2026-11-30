@@ -60,7 +60,7 @@ interface PackedPackage {
 
 const PROVIDERS: readonly Provider[] = ["provider-transport", "claude-code"];
 
-const TRUSTED_PUBLISH_REPOSITORY = "SYMBaiEX/doolittle";
+const TRUSTED_PUBLISH_REPOSITORY = "doolittle-ai/doolittle";
 const TRUSTED_PUBLISH_WORKFLOW = "provider-publish.yml";
 const PROVIDER_RELEASE_TAG =
   /^provider-v[0-9]+(?:\.[0-9]+){2}(?:-[0-9A-Za-z.-]+)?$/u;

@@ -16,7 +16,7 @@ unpatched vulnerability.
   Include a description, affected version/commit, reproduction steps, and
   impact. Do not include secrets or other sensitive data beyond what is needed
   to reproduce the issue.
-- If GitHub's [private vulnerability reporting](https://github.com/SYMBaiEX/doolittle/security/advisories/new)
+- If GitHub's [private vulnerability reporting](https://github.com/doolittle-ai/doolittle/security/advisories/new)
   is enabled for this repository, you may use the **Report a vulnerability**
   form under the **Security** tab.
 
