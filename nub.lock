@@ -692,7 +692,7 @@ importers:
   packages/plugins/plugin-claude-code:
     dependencies:
       '@doolittle/provider-transport':
-        specifier: 0.1.3
+        specifier: 0.1.4
         version: link:../provider-transport
       '@elizaos/core':
         specifier: workspace:2.0.5

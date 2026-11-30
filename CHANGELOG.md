@@ -6,6 +6,105 @@ ElizaOS 2.0 beta line.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-11-30
+
+The chat redesign release. Eight rounds rebuilding the conversation
+surface into a proper AI chat application — typed evidence, honest
+citations, real attachment previews, a rich composer, and conversation
+management that respects multi-bot ownership — every part of it
+visually proven by a full capture matrix before release.
+
+### The enriched chat
+
+- Tool output renders as typed evidence instead of raw text: console
+  blocks with stream-aware chrome, diffs rendered as diffs, collapsible
+  readable JSON, markdown prose, and source link cards — copy actions
+  always preserve the exact source payload (#436).
+- Markdown gains GFM tables with copy control, task lists, strikethrough,
+  footnotes with working navigation, and autolinks, all inside the
+  existing link-safety pipeline. Partial streamed code honestly reads
+  "Copy partial code" (#437).
+- One honest activity card system across chat, run receipts, and the
+  session inspector — the third parallel renderer is deleted. Live runs
+  render the same typed blocks as settled evidence; action-only
+  completions read "Returned" rather than overclaiming; failed rows
+  pre-expand without overriding user collapse; embedded timeouts surface
+  "Command timed out." (#441, #447).
+- Assistant answers that drew on web evidence carry a Sources tray:
+  validated links with titles, hosts, and excerpts, collapsed by default
+  and keyboard-accessible. Inline claim-level citations are deliberately
+  not fabricated — the evidence proves retrieval, not claim support
+  (#440, #442).
+- Attachments come alive: images lazy-load inline near the viewport,
+  audio and video get native controls without autoplay, text documents
+  offer a bounded explicit preview with honest truncation notes, and
+  tampered or missing reads degrade honestly — every byte SHA-verified
+  before leaving the main process (#449).
+- Paste or drop files directly into the composer, with verified image
+  thumbnails on draft attachments and honest limit handling (#457, #460).
+- The transcript composes normalized presentation parts end to end — no
+  more reparsing embedded JSON — with progressive disclosure and visible
+  copy controls (#433, #438).
+- Task-list checkboxes in rendered markdown expose their item text as
+  accessible names (#463).
+
+### Conversation management
+
+- Search honestly merges local title matches with full-text message
+  hits; message evidence is labeled as message evidence, never
+  fabricated into titles (#456).
+- Multi-bot ownership fixed end to end: conversation detail actions —
+  transcripts, usage, rename, export — route through the owning bot
+  instead of silently reading the wrong one (#458).
+- Chat history groups by date (Today, Yesterday, Previous 7 days, Older)
+  with legacy preference migration, plus full keyboard navigation
+  (#459).
+- The narrow-viewport transcript overflow is fixed — verified with
+  measured geometry, regression-tested (#461).
+
+### Sign-in and credentials
+
+- Codex manual paste accepts the complete localhost callback URL in any
+  shape users actually copy it — full URL, code-plus-state fragment,
+  query-shaped input, or bare code — and OAuth failures preserve
+  sanitized diagnostics instead of collapsing to generic copy (#432).
+- Custom OpenAI-compatible endpoints now use pool-selected credentials
+  for discovery and runtime, fail closed when a pool account is
+  unusable, and no longer risk leaking endpoint-scoped keys back to
+  api.openai.com through SDK session affinity (#434).
+
+### Architecture and upstream alignment
+
+- Desktop main process decomposed in four verified zero-behavior-change
+  extractions: API allowlist policy, desktop-control IPC registration,
+  application menu construction, worker provider-access mediation
+  (#443, #444, #445, #446).
+- Upstream contribution analysis for the Claude CLI provider documented
+  with evidence: live upstream already fixed Node spawn and tool
+  suppression; what remains is spec-intentional or Doolittle-specific
+  (#455, docs/upstream-claude-cli-contribution.md).
+- Dependency audit checkers learned the `@types/` shadow convention for
+  type-only imports (#463).
+
+### Factory and test infrastructure
+
+- Worktree verification is now correct by construction: the overlay
+  script replaces lossy whole-directory symlinks so workspace imports
+  resolve into the worktree's own checkout — eliminating the phantom
+  failure class that taxed every round (#448).
+- Install completeness audit physically verifies every static import
+  resolves in the install chain, wired into acceptance gates (#452).
+- Scroll-pin end-to-end flake root-caused and fixed with the polled
+  repaint idiom (#453).
+
+### Verification
+
+- The full redesigned chat is visually proven: a published capture
+  matrix covers typed blocks, GFM, the Sources tray, and attachment
+  previews across light/dark and wide/narrow viewports, using real
+  native file-picker imports — not fabricated fixtures (round 38,
+  evidence at swf-pr-assets/round38).
+
 ## [0.1.3] - 2026-11-29
 
 Six rounds of harness reliability, run observability, and review depth —
