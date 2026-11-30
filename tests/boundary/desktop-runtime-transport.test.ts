@@ -88,6 +88,36 @@ it("keeps the app open and releases the startup hold when shutdown is unconfirme
   expect(quit).toHaveBeenCalledOnce();
 });
 
+it("quits anyway when runtime confirmation never arrives", async () => {
+  vi.useFakeTimers();
+  try {
+    const quit = vi.fn();
+    const onFailure = vi.fn();
+    const onStopTimeout = vi.fn();
+    const handleQuit = createDesktopQuitHandler({
+      stopOwnedRuntimes: () => new Promise<void>(() => {}),
+      afterStopped: async () => undefined,
+      setQuitting: vi.fn(),
+      quit,
+      onFailure,
+      runtimeStopTimeoutMs: 500,
+      onStopTimeout,
+    });
+    const event = { preventDefault: vi.fn() };
+    const attempt = handleQuit(event);
+    expect(quit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(600);
+    await attempt;
+    // A wedged runtime must never strand the user — or an update install,
+    // whose macOS installer aborts while any app instance is still alive.
+    expect(onStopTimeout).toHaveBeenCalledOnce();
+    expect(quit).toHaveBeenCalledOnce();
+    expect(onFailure).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("quits after every runtime exits even if desktop UI cleanup fails", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const quit = vi.fn();

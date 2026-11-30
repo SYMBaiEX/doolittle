@@ -743,6 +743,22 @@ if (ownsSingleInstance)
           app.getPath("userData"),
           "downloaded-update.json",
         ),
+        currentVersion: app.getVersion(),
+        prepareInstall: async () => {
+          // Bounded like the quit gate: install must never strand on a wedged
+          // worker. The registry memoizes its fleet stop, so the quit gate
+          // observes the same shutdown rather than starting a second one.
+          await Promise.race([
+            (async () => {
+              await bots?.stopAll();
+              await backend?.stop();
+            })(),
+            new Promise<void>((resolveRace) => {
+              const timer = setTimeout(resolveRace, 10_000);
+              timer.unref();
+            }),
+          ]);
+        },
       },
     );
     updates = updateController;
@@ -1085,6 +1101,11 @@ const handleDesktopQuit = createDesktopQuitHandler({
     disposeIpc?.();
   },
   quit: () => app.quit(),
+  onStopTimeout: () => {
+    console.warn(
+      "Doolittle quit did not wait for every runtime confirmation; quitting anyway.",
+    );
+  },
   onFailure: () => {
     showMainWindow();
     dialog.showErrorBox(

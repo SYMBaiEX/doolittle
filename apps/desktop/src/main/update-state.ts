@@ -19,6 +19,31 @@ type UpdateFailureAction = "check" | "download" | "install";
 
 export interface DesktopUpdateControllerOptions {
   downloadedStatePath?: string;
+  /** The running application's version, used to refuse stale install offers. */
+  currentVersion?: string;
+  /**
+   * Runs before quitAndInstall so owned runtimes are already stopping when the
+   * installer's termination arrives. The macOS installer aborts while any
+   * instance is alive; terminating first and only then stopping runtimes lets
+   * the quit gate cancel the install termination entirely.
+   */
+  prepareInstall?: () => Promise<void>;
+}
+
+/** Compare two dotted numeric versions; negative when a < b. Non-numeric tails are ignored. */
+export function compareVersions(a: string, b: string): number {
+  const parse = (value: string) =>
+    value
+      .split(/[.+-]/u)
+      .map((part) => Number.parseInt(part, 10))
+      .filter((part) => Number.isFinite(part));
+  const left = parse(a);
+  const right = parse(b);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const delta = (left[index] ?? 0) - (right[index] ?? 0);
+    if (delta !== 0) return delta;
+  }
+  return 0;
 }
 
 const MAX_UPDATE_VERSION_LENGTH = 200;
@@ -100,6 +125,16 @@ export class DesktopUpdateController {
     private readonly options: DesktopUpdateControllerOptions = {},
   ) {
     this.downloadedVersion = readDownloadedVersion(options.downloadedStatePath);
+    // A marker at or below the running version is debris from an install that
+    // already happened — without this guard the freshly updated app rehydrates
+    // into offering an install of itself forever.
+    if (
+      this.downloadedVersion &&
+      options.currentVersion &&
+      compareVersions(this.downloadedVersion, options.currentVersion) <= 0
+    ) {
+      this.clearDownloadedVersion();
+    }
     this.state = loadProvider
       ? { phase: "idle", message: "Check for updates when you are ready." }
       : { phase: "unavailable", message: unavailableDetail };
@@ -110,10 +145,20 @@ export class DesktopUpdateController {
       this.set({ phase: "checking", message: "Checking for updates…" }),
     );
     provider.on("update-available", (info: { version?: string }) => {
+      const stale =
+        info.version !== undefined &&
+        this.options.currentVersion !== undefined &&
+        compareVersions(info.version, this.options.currentVersion) <= 0;
       const savedDownload =
-        info.version !== undefined && info.version === this.downloadedVersion;
-      if (info.version && info.version !== this.downloadedVersion) {
+        !stale &&
+        info.version !== undefined &&
+        info.version === this.downloadedVersion;
+      if (info.version && (stale || info.version !== this.downloadedVersion)) {
         this.clearDownloadedVersion();
+      }
+      if (stale) {
+        this.set({ phase: "current", message: "Doolittle is up to date." });
+        return;
       }
       if (savedDownload) {
         this.downloadedNeedsPreparation = true;
@@ -283,6 +328,14 @@ export class DesktopUpdateController {
           message: "Preparing downloaded update…",
         });
         await this.provider.downloadUpdate();
+      }
+      if (this.options.prepareInstall) {
+        this.set({
+          phase: "downloaded",
+          ...(this.state.version ? { version: this.state.version } : {}),
+          message: "Stopping runtimes before install…",
+        });
+        await this.options.prepareInstall();
       }
       this.provider.quitAndInstall();
     } catch (error) {

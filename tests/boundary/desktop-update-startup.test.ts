@@ -62,6 +62,55 @@ it("loads the packaged updater only on explicit check and retains update events"
   expect(provider.quitAndInstall).toHaveBeenCalledTimes(1);
 });
 
+it("clears a persisted download at or below the running version instead of reinstalling itself", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "doolittle-update-"));
+  try {
+    const markerPath = join(directory, "downloaded-update.json");
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(markerPath, JSON.stringify({ version: "1.0.0" }));
+    const { provider } = updateProvider();
+    const updates = new DesktopUpdateController(
+      async () => provider,
+      "Unavailable",
+      { downloadedStatePath: markerPath, currentVersion: "1.0.0" },
+    );
+    // The stale marker must be gone before any check: otherwise the freshly
+    // updated app rehydrates into offering an install of itself forever.
+    const { existsSync } = await import("node:fs");
+    expect(existsSync(markerPath)).toBe(false);
+
+    // And if the feed ever re-describes the running version, the controller
+    // reports currency rather than an install offer.
+    await updates.check();
+    expect(updates.getState().phase).toBe("current");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it("prepares install before quitAndInstall so the quit gate passes quickly", async () => {
+  const { provider } = updateProvider();
+  const order: string[] = [];
+  const prepareInstall = vi.fn(async () => {
+    order.push("prepare");
+  });
+  provider.quitAndInstall = vi.fn(() => {
+    order.push("install");
+  });
+  const updates = new DesktopUpdateController(
+    async () => provider,
+    "Unavailable",
+    { prepareInstall },
+  );
+  await updates.check();
+  await updates.download();
+  expect(updates.getState().phase).toBe("downloaded");
+  await updates.install();
+  // Runtimes must already be stopping when the installer's termination
+  // arrives; terminating first cancels the install termination outright.
+  expect(order).toEqual(["prepare", "install"]);
+});
+
 it("retries after a failed updater load and keeps Linux updates manual", async () => {
   const { provider } = updateProvider();
   const load = vi
