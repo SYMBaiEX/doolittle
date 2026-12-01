@@ -14,7 +14,9 @@ export interface ResourceStatusSummary {
   isValidating: boolean;
 }
 
-function statusOf(resource: ApiResource<unknown>): ApiResourceStatus {
+export function resourceStatusOf(
+  resource: ApiResource<unknown>,
+): ApiResourceStatus {
   if (resource.status) return resource.status;
   if (resource.loading) return "loading";
   if (resource.error && !resource.data) return "error";
@@ -36,7 +38,7 @@ export function summarizeResourceStatuses(
   let enabled = false;
 
   for (const item of items) {
-    const status = statusOf(item.resource);
+    const status = resourceStatusOf(item.resource);
     const group = item.required === false ? groups.optional : groups.required;
     group.total += 1;
     if (status !== "disabled") enabled = true;

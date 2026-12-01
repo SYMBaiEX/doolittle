@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BrowserPage } from "../../apps/desktop/src/renderer/BrowserPage";
+import { CodingWorkspacePage } from "../../apps/desktop/src/renderer/CodingWorkspacePage";
 
 const reactEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
 let previousActEnvironment: boolean | undefined;
@@ -87,4 +88,47 @@ it("keeps the unreachable state when the localhost probe fails", async () => {
     container.querySelector('[data-browser-preview-state="unreachable"]'),
   ).not.toBeNull();
   expect(previewFrame()).toBeNull();
+});
+
+it("gives the preview workspace route its own empty identity", async () => {
+  await act(async () => {
+    root.render(
+      <CodingWorkspacePage
+        active
+        canCreateWorktree={false}
+        editingLocked={false}
+        navigationIntent={null}
+        onAcknowledgeNavigationIntent={() => undefined}
+        onChooseWorkspace={async () => ({
+          canceled: true,
+          state: { currentPath: "", recentPaths: [] },
+        })}
+        onOpenWorkspacePath={async () => ({
+          canceled: true,
+          state: { currentPath: "", recentPaths: [] },
+        })}
+        onOpenChatTerminal={() => undefined}
+        onSendToChat={async () => false}
+        origin={{
+          botId: "default",
+          originConversationId: "chat-1",
+          workspacePath: "",
+        }}
+        previewEvidenceAvailable
+        projectScope="unscoped"
+        surface="preview"
+        onSurfaceChange={() => undefined}
+      />,
+    );
+  });
+
+  expect(container.querySelector("h1")?.textContent).toBe("Preview & evidence");
+  expect(container.textContent).toContain("Open a project to preview its app");
+  expect(container.textContent).toContain(
+    "Localhost preview and evidence capture",
+  );
+  expect(container.textContent).not.toContain("Start a project conversation");
+  expect(container.textContent).not.toContain(
+    "Inspect files, changes, and workspace operations.",
+  );
 });

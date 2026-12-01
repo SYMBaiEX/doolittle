@@ -94,6 +94,18 @@
   color: var(--muted);
 }
 
+.settings-inline-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  cursor: pointer;
+}
+
+.settings-inline-toggle .switch {
+  flex: none;
+}
+
 @container dl-settings-content (max-width: 600px) {
   .settings-workbench-section--execution {
     gap: 8px;

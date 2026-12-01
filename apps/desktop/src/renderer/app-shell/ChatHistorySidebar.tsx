@@ -249,7 +249,9 @@ function HistoryDisclosure({
           size="xs"
         />
         {nested ? <UiIcon icon={open ? FolderOpen : Folder} size="xs" /> : null}
-        <span className="chat-history-disclosure-title">{title}</span>
+        <span className="chat-history-disclosure-title" title={title}>
+          {title}
+        </span>
         {archived ? (
           <span className="chat-history-archived">Archived</span>
         ) : null}

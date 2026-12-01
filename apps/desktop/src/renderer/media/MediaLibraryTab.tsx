@@ -94,7 +94,10 @@ export function MediaLibraryTab({
   onOpenConversation?: (sessionId: string) => void;
   sessionId?: string;
 }) {
-  const [allAssets, setAllAssets] = useState(false);
+  // The Assets route is a library-wide destination even though it carries the
+  // current chat id for filtering. Start broad so a chat without assets does
+  // not masquerade as an empty library; narrowing is an explicit scope choice.
+  const [allAssets, setAllAssets] = useState(true);
   const chatFilter = !allAssets && sessionId;
   const library = useApiResource<LibraryResponse>(
     active
