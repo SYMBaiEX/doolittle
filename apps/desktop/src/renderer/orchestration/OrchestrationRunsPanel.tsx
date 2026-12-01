@@ -1,4 +1,4 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import { ContextActionMenu, ContextActionOverflowTrigger } from "@doolittle/ui";
 import { Workflow } from "lucide-react";
 import { type FormEvent, useRef } from "react";
 import { ArtifactViewer } from "../components/ArtifactViewer";
@@ -217,6 +217,13 @@ export function OrchestrationRunsPanel({
                 <ContextActionMenu
                   key={workflow.id}
                   label="Workflow actions"
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title="Workflow actions"
+                    />
+                  }
+                  className="dl-context-action-menu-row"
                   scopeKey={`workflow:${workflow.id}`}
                   items={[
                     {
@@ -275,6 +282,13 @@ export function OrchestrationRunsPanel({
                 <ContextActionMenu
                   key={run.id}
                   label="Run actions"
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title="Run actions"
+                    />
+                  }
+                  className="dl-context-action-menu-row"
                   scopeKey={`run:${run.id}:${status}`}
                   items={[
                     {

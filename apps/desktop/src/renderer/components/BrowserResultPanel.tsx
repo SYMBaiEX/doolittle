@@ -1,4 +1,9 @@
-import { Button, ContextActionMenu } from "@doolittle/ui";
+import {
+  Button,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { useMemo, useRef, useState } from "react";
 import {
   BROWSER_CODE_PREVIEW_CLASS,
@@ -98,6 +103,12 @@ export function BrowserResultPanel({
     <ContextActionMenu
       label={`Browser receipt actions for ${result.title}`}
       scopeKey={evidenceContext}
+      trigger={
+        <ContextActionOverflowTrigger
+          title={`Browser receipt actions for ${result.title}`}
+        />
+      }
+      triggerPlacement="slot"
       items={[
         {
           id: "send",
@@ -129,7 +140,10 @@ export function BrowserResultPanel({
             <span className="eyebrow">{result.action}</span>
             <h3 className="mt-1 mb-0 text-[13px]">{result.title}</h3>
           </div>
-          <Badge tone="good">{resultView.summary}</Badge>
+          <div className="flex shrink-0 items-center gap-1">
+            <Badge tone="good">{resultView.summary}</Badge>
+            <ContextActionTriggerSlot />
+          </div>
         </div>
 
         {resultView.cards.length > 0 ? (

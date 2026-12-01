@@ -1,4 +1,9 @@
-import { type ContextAction, ContextActionMenu } from "@doolittle/ui";
+import {
+  type ContextAction,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import {
   CircleCheck,
   GitCompareArrows,
@@ -150,6 +155,8 @@ export function ReviewDetail({
       items={actions}
       label="Review detail actions"
       scopeKey={JSON.stringify([contextScope ?? "", selected?.id ?? ""])}
+      trigger={<ContextActionOverflowTrigger title="Review detail actions" />}
+      triggerPlacement="slot"
     >
       <section className={REVIEW_DETAIL_CLASS} data-review="detail">
         <div className={REVIEW_DETAIL_SCROLL_CLASS}>
@@ -169,9 +176,12 @@ export function ReviewDetail({
                     : CircleCheck
               }
               actions={
-                <Badge tone={statusTone(selected.status)}>
-                  {selected.status}
-                </Badge>
+                <>
+                  <Badge tone={statusTone(selected.status)}>
+                    {selected.status}
+                  </Badge>
+                  <ContextActionTriggerSlot />
+                </>
               }
               className="review-selection"
             >

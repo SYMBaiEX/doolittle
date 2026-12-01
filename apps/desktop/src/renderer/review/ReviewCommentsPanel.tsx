@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { ChevronDown } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { UiIcon } from "../components/UiIcon";
@@ -179,6 +183,13 @@ export function ReviewCommentsPanel({
                 >
                   <ContextActionMenu
                     label={`Review note actions for ${comment.path}`}
+                    trigger={
+                      <ContextActionOverflowTrigger
+                        density="compact"
+                        title={`Review note actions for ${comment.path}`}
+                      />
+                    }
+                    triggerPlacement="slot"
                     scopeKey={JSON.stringify([
                       contextScope ?? "",
                       path,
@@ -257,6 +268,7 @@ export function ReviewCommentsPanel({
                       >
                         Delete
                       </button>
+                      <ContextActionTriggerSlot />
                     </div>
                   </ContextActionMenu>
                 </li>

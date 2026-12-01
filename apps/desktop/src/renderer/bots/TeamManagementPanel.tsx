@@ -7,6 +7,8 @@ import type {
 import {
   Button,
   ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
   DialogFrame,
   Input,
   StateSurface,
@@ -351,6 +353,12 @@ export function TeamManagementPanel({
           >
             <ContextActionMenu
               label={`Team: ${team.name}`}
+              trigger={
+                <ContextActionOverflowTrigger
+                  title={`Team actions for ${team.name}`}
+                />
+              }
+              triggerPlacement="slot"
               scopeKey={JSON.stringify([
                 team.id,
                 teams.data?.revision,
@@ -401,28 +409,32 @@ export function TeamManagementPanel({
                       .join(", ") || "No members"}
                   </p>
                 </div>
-                {!team.archivedAt ? (
-                  <div className="team-management__actions">
-                    <Button
-                      variant="secondary"
-                      disabled={Boolean(busy) || !catalog.data}
-                      onClick={() => editTeam(team)}
-                      ref={(node) => {
-                        editRefs.current[team.id] = node;
-                      }}
-                    >
-                      Edit members
-                      <span className="sr-only"> for {team.name}</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      disabled={Boolean(busy)}
-                      onClick={() => void archive(team)}
-                    >
-                      Archive team<span className="sr-only"> {team.name}</span>
-                    </Button>
-                  </div>
-                ) : null}
+                <div className="team-management__actions">
+                  {!team.archivedAt ? (
+                    <>
+                      <Button
+                        variant="secondary"
+                        disabled={Boolean(busy) || !catalog.data}
+                        onClick={() => editTeam(team)}
+                        ref={(node) => {
+                          editRefs.current[team.id] = node;
+                        }}
+                      >
+                        Edit members
+                        <span className="sr-only"> for {team.name}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={Boolean(busy)}
+                        onClick={() => void archive(team)}
+                      >
+                        Archive team
+                        <span className="sr-only"> {team.name}</span>
+                      </Button>
+                    </>
+                  ) : null}
+                  <ContextActionTriggerSlot />
+                </div>
               </div>
             </ContextActionMenu>
           </WorkCard>

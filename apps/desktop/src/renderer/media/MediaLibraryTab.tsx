@@ -2,6 +2,8 @@ import {
   Button,
   type ContextAction,
   ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
   Input,
 } from "@doolittle/ui";
 import { Film, Image, Music2, RefreshCw } from "lucide-react";
@@ -288,11 +290,18 @@ export function MediaLibraryTab({
                 const Icon = assetIcon(asset.kind);
                 return (
                   <ContextActionMenu
+                    className="dl-context-action-menu-row"
                     disabled={!active}
                     key={asset.id}
                     items={assetActions(asset)}
                     label={`Asset actions for ${asset.name}`}
                     scopeKey={asset.id}
+                    trigger={
+                      <ContextActionOverflowTrigger
+                        density="compact"
+                        title={`Asset actions for ${asset.name}`}
+                      />
+                    }
                   >
                     <button
                       aria-current={
@@ -389,35 +398,44 @@ export function MediaLibraryTab({
             ]}
             label={`Asset preview actions for ${selectedAsset.name}`}
             scopeKey={selectedAsset.id}
+            trigger={
+              <ContextActionOverflowTrigger
+                title={`Asset preview actions for ${selectedAsset.name}`}
+              />
+            }
+            triggerPlacement="slot"
           >
             <article className="grid max-w-[980px] gap-3">
-              <header className="grid gap-1 border-b border-[var(--border)] pb-3">
-                <span className="eyebrow">{selectedAsset.kind} asset</span>
-                <h2 className="m-0 text-base">{selectedAsset.name}</h2>
-                <p className="m-0 text-[length:var(--text-control)] text-[var(--muted)]">
-                  {mediaProviderModelLabel(
-                    selectedAsset.provider,
-                    selectedAsset.model,
-                  )}{" "}
-                  · {compactBytes(selectedAsset.sizeBytes)}
-                </p>
-                {selectedAsset.origin?.botId === botId &&
-                selectedAsset.origin?.sessionId &&
-                onOpenConversation ? (
-                  <Button
-                    className="justify-self-start"
-                    onClick={() => {
-                      if (selectedAsset.origin)
-                        onOpenConversation(selectedAsset.origin.sessionId);
-                    }}
-                    type="button"
-                    variant="ghost"
-                  >
-                    {selectedAsset.origin.sessionId === sessionId
-                      ? "Return to source chat"
-                      : "Open source chat"}
-                  </Button>
-                ) : null}
+              <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-[var(--border)] pb-3">
+                <div className="grid min-w-0 gap-1">
+                  <span className="eyebrow">{selectedAsset.kind} asset</span>
+                  <h2 className="m-0 text-base">{selectedAsset.name}</h2>
+                  <p className="m-0 text-[length:var(--text-control)] text-[var(--muted)]">
+                    {mediaProviderModelLabel(
+                      selectedAsset.provider,
+                      selectedAsset.model,
+                    )}{" "}
+                    · {compactBytes(selectedAsset.sizeBytes)}
+                  </p>
+                  {selectedAsset.origin?.botId === botId &&
+                  selectedAsset.origin?.sessionId &&
+                  onOpenConversation ? (
+                    <Button
+                      className="justify-self-start"
+                      onClick={() => {
+                        if (selectedAsset.origin)
+                          onOpenConversation(selectedAsset.origin.sessionId);
+                      }}
+                      type="button"
+                      variant="ghost"
+                    >
+                      {selectedAsset.origin.sessionId === sessionId
+                        ? "Return to source chat"
+                        : "Open source chat"}
+                    </Button>
+                  ) : null}
+                </div>
+                <ContextActionTriggerSlot />
               </header>
               {payload.loading ? (
                 <LoadingBlock label="Loading preview…" />

@@ -1,4 +1,10 @@
-import { Button, ContextActionMenu, Input } from "@doolittle/ui";
+import {
+  Button,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+  Input,
+} from "@doolittle/ui";
 import { MoreHorizontal } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type {
@@ -281,6 +287,13 @@ export function SessionDetail({
         ]}
         label="Conversation actions"
         scopeKey={`conversation:${selected.sessionId}`}
+        trigger={
+          <ContextActionOverflowTrigger
+            density="compact"
+            title="Conversation actions"
+          />
+        }
+        triggerPlacement="slot"
       >
         <div className={SESSION_DETAIL_TOOLBAR_CLASS}>
           <div>
@@ -322,6 +335,7 @@ export function SessionDetail({
             >
               {transferring ? "Working…" : "Export"}
             </Button>
+            <ContextActionTriggerSlot />
           </div>
         </div>
       </ContextActionMenu>

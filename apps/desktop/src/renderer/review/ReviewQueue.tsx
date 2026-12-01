@@ -1,4 +1,4 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import { ContextActionMenu, ContextActionOverflowTrigger } from "@doolittle/ui";
 import { useVisibleInterval } from "@doolittle/ui/environment";
 import {
   CircleCheck,
@@ -218,8 +218,15 @@ export function ReviewQueue({
           visibleItems.map((item) => (
             <ContextActionMenu
               key={item.id}
+              className="dl-context-action-menu-row"
               label={`Review item actions for ${item.title}`}
               scopeKey={JSON.stringify([contextScope ?? "", item.id])}
+              trigger={
+                <ContextActionOverflowTrigger
+                  density="compact"
+                  title={`Review item actions for ${item.title}`}
+                />
+              }
               items={[
                 {
                   id: "open",

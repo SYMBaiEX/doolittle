@@ -1,4 +1,9 @@
-import { Button, ContextActionMenu } from "@doolittle/ui";
+import {
+  Button,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { copyContextText } from "../context-menu-clipboard";
@@ -158,6 +163,13 @@ function ArtifactItem({
     <ContextActionMenu
       label={`Artifact actions for ${payload?.artifact.name ?? label}`}
       scopeKey={`${runId}:${index}`}
+      trigger={
+        <ContextActionOverflowTrigger
+          density="compact"
+          title={`Artifact actions for ${payload?.artifact.name ?? label}`}
+        />
+      }
+      triggerPlacement="slot"
       items={[
         {
           id: "toggle",
@@ -187,32 +199,35 @@ function ArtifactItem({
             : "border-[var(--border)]"
         }`}
       >
-        <Button
-          aria-expanded={expanded}
-          className="grid min-h-[46px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[9px] rounded-none border-0 bg-transparent px-[9px] py-[7px] text-left text-[var(--text-soft)] shadow-none hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
-          onClick={() => void toggle()}
-          type="button"
-          variant="ghost"
-        >
-          <span className="grid size-5 place-items-center rounded-[2px] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-            <UiIcon icon={expanded ? ChevronDown : ChevronRight} size="xs" />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-control)]">
-              {payload?.artifact.name ?? label}
-            </strong>
-            <small className="overflow-hidden font-[var(--font-mono)] text-[length:var(--text-meta,10px)] text-ellipsis whitespace-nowrap text-[var(--muted)]">
-              {payload
-                ? `${payload.artifact.kind} · ${compactBytes(
-                    payload.artifact.sizeBytes,
-                  )}`
-                : `Artifact ${index + 1}`}
-            </small>
-          </span>
-          <span className="font-[var(--font-mono)] text-[length:var(--text-meta,10px)] not-italic tracking-[0.06em] text-[var(--accent)] uppercase">
-            {expanded ? "Close" : "Open"}
-          </span>
-        </Button>
+        <div className="flex min-w-0 items-center">
+          <Button
+            aria-expanded={expanded}
+            className="grid min-h-[46px] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[9px] rounded-none border-0 bg-transparent px-[9px] py-[7px] text-left text-[var(--text-soft)] shadow-none hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            onClick={() => void toggle()}
+            type="button"
+            variant="ghost"
+          >
+            <span className="grid size-5 place-items-center rounded-[2px] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <UiIcon icon={expanded ? ChevronDown : ChevronRight} size="xs" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-control)]">
+                {payload?.artifact.name ?? label}
+              </strong>
+              <small className="overflow-hidden font-[var(--font-mono)] text-[length:var(--text-meta,10px)] text-ellipsis whitespace-nowrap text-[var(--muted)]">
+                {payload
+                  ? `${payload.artifact.kind} · ${compactBytes(
+                      payload.artifact.sizeBytes,
+                    )}`
+                  : `Artifact ${index + 1}`}
+              </small>
+            </span>
+            <span className="font-[var(--font-mono)] text-[length:var(--text-meta,10px)] not-italic tracking-[0.06em] text-[var(--accent)] uppercase">
+              {expanded ? "Close" : "Open"}
+            </span>
+          </Button>
+          <ContextActionTriggerSlot />
+        </div>
         {expanded ? (
           <div className="grid gap-2 border-t border-[var(--border)] p-[9px]">
             {loading ? (

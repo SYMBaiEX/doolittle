@@ -1,4 +1,4 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import { ContextActionMenu, ContextActionOverflowTrigger } from "@doolittle/ui";
 import {
   CircleStop,
   FolderClosed,
@@ -129,6 +129,12 @@ export function InteractiveTerminalHeader({
               key={tab.id}
               label={`Terminal tab: ${tab.name}`}
               scopeKey={tab.id}
+              trigger={
+                <ContextActionOverflowTrigger
+                  density="compact"
+                  title={`Terminal tab actions for ${tab.name}`}
+                />
+              }
               disabled={!visible}
               className="interactive-terminal-tab"
               items={[
