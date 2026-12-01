@@ -1,4 +1,9 @@
-import { Button, ContextActionMenu } from "@doolittle/ui";
+import {
+  Button,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { Input } from "@elizaos/ui/input";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -128,6 +133,13 @@ export function AccountPoolDirectory({
               >
                 <ContextActionMenu
                   label={`Model account: ${account.label}`}
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title={`Model account actions for ${account.label}`}
+                    />
+                  }
+                  triggerPlacement="slot"
                   scopeKey={JSON.stringify([
                     descriptor.provider,
                     account.id,
@@ -197,6 +209,7 @@ export function AccountPoolDirectory({
                   ) : null}
                   <AccountCard
                     account={account}
+                    actionMenuTrigger={<ContextActionTriggerSlot />}
                     isFirst={index === 0}
                     isLast={index === accounts.length - 1}
                     onDelete={() =>

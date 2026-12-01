@@ -8,13 +8,17 @@ import {
   DropdownMenuTrigger,
 } from "@elizaos/ui/dropdown-menu";
 import {
+  type ComponentPropsWithRef,
   cloneElement,
+  createContext,
   Fragment,
   type HTMLAttributes,
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -37,6 +41,8 @@ export interface ContextActionMenuProps {
   children: ReactNode;
   /** A dedicated overflow button: do not reuse a primary-action button. */
   trigger?: ReactElement<OverflowTriggerProps>;
+  /** Use `slot` with ContextActionTriggerSlot to place the button in existing chrome. */
+  triggerPlacement?: "end" | "slot";
   scopeKey?: string;
   disabled?: boolean;
   /** Defaults to display:contents so existing row/tab geometry is unchanged. */
@@ -45,8 +51,62 @@ export interface ContextActionMenuProps {
 
 type OverflowTriggerProps = Pick<
   HTMLAttributes<HTMLElement>,
-  "onClick" | "aria-label" | "aria-haspopup" | "aria-expanded" | "aria-controls"
+  | "onClick"
+  | "onKeyDown"
+  | "aria-label"
+  | "aria-haspopup"
+  | "aria-expanded"
+  | "aria-controls"
 > & { disabled?: boolean };
+
+/**
+ * Shared visible menu-button affordance for row and surface actions. The menu
+ * supplies its accessible name and popup state when composing the trigger.
+ */
+export function ContextActionOverflowTrigger({
+  className = "",
+  children,
+  density = "default",
+  type = "button",
+  ...props
+}: ComponentPropsWithRef<"button"> & {
+  density?: "default" | "compact";
+}) {
+  return (
+    <button
+      {...props}
+      className={[
+        "dl-context-action-trigger",
+        density === "compact" ? "dl-context-action-trigger--compact" : "",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      type={type}
+    >
+      {children ?? (
+        <svg
+          aria-hidden="true"
+          className="dl-context-action-trigger-icon"
+          fill="currentColor"
+          focusable="false"
+          viewBox="0 0 16 16"
+        >
+          <circle cx="3" cy="8" r="1.35" />
+          <circle cx="8" cy="8" r="1.35" />
+          <circle cx="13" cy="8" r="1.35" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+const OverflowTriggerContext = createContext<ReactElement | null>(null);
+
+/** Places the owning menu's visible trigger inside existing headers or toolbars. */
+export function ContextActionTriggerSlot() {
+  return useContext(OverflowTriggerContext);
+}
 
 interface MenuAnchor {
   x: number;
@@ -68,6 +128,7 @@ export function ContextActionMenu({
   items,
   children,
   trigger,
+  triggerPlacement = "end",
   scopeKey,
   disabled = false,
   className = "contents",
@@ -80,6 +141,13 @@ export function ContextActionMenu({
   const contentId = useId();
   const openScopeRef = useRef(scopeKey);
   const invokerRef = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // React clears object refs while removing the portal, although menu focus
+  // can still be inside that detached subtree. Keep the last content node only long
+  // enough to distinguish this menu from focus intentionally moved elsewhere.
+  const setContentRef = useCallback((node: HTMLDivElement | null) => {
+    if (node) contentRef.current = node;
+  }, []);
   const openRef = useRef(Boolean(anchor));
   openRef.current = Boolean(anchor);
   const enabled = !disabled && items.length > 0;
@@ -87,6 +155,26 @@ export function ContextActionMenu({
   useEffect(() => {
     if (!enabled || openScopeRef.current !== scopeKey) setAnchor(null);
   }, [enabled, scopeKey]);
+
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = Boolean(anchor);
+    if (!wasOpen || anchor || !restoreFocusRef.current) return;
+    const invoker = invokerRef.current;
+    if (!invoker?.isConnected) return;
+    const active = invoker.ownerDocument.activeElement;
+    // Menu-item focus drops to the body when the portal unmounts. Restore it
+    // to the visible invoker, but never steal focus an action intentionally
+    // moved to another editor, dialog or control.
+    const menuNode = contentRef.current;
+    const activeInMenu =
+      active instanceof HTMLElement && Boolean(menuNode?.contains(active));
+    if (!active || active === invoker.ownerDocument.body || activeInMenu) {
+      invoker.focus({ preventScroll: true });
+    }
+    contentRef.current = null;
+  }, [anchor]);
 
   useEffect(() => {
     if (!anchor) return;
@@ -162,25 +250,41 @@ export function ContextActionMenu({
     show(bounds.left, bounds.bottom, invokingElement(target));
   }
 
-  const overflowTrigger = trigger
-    ? cloneElement(trigger, {
-        "aria-label": trigger.props["aria-label"] ?? label,
-        "aria-haspopup": "menu",
-        "aria-expanded": Boolean(anchor),
-        "aria-controls": anchor ? contentId : undefined,
-        disabled: !enabled || trigger.props.disabled,
-        onClick: (event) => {
-          trigger.props.onClick?.(event);
-          if (event.defaultPrevented || !enabled) return;
-          if (anchor) {
-            setAnchor(null);
-            return;
-          }
-          const bounds = event.currentTarget.getBoundingClientRect();
-          show(bounds.left, bounds.bottom, event.currentTarget);
-        },
-      })
-    : null;
+  const baseTrigger = trigger ?? <ContextActionOverflowTrigger />;
+  const overflowTrigger = cloneElement(baseTrigger, {
+    "aria-label": baseTrigger.props["aria-label"] ?? label,
+    "aria-haspopup": "menu",
+    "aria-expanded": Boolean(anchor),
+    "aria-controls": anchor ? contentId : undefined,
+    disabled: !enabled || baseTrigger.props.disabled,
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      baseTrigger.props.onClick?.(event);
+      if (event.defaultPrevented || !enabled) return;
+      if (anchor) {
+        setAnchor(null);
+        return;
+      }
+      const bounds = event.currentTarget.getBoundingClientRect();
+      show(bounds.left, bounds.bottom, event.currentTarget);
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      baseTrigger.props.onKeyDown?.(event);
+      if (
+        event.defaultPrevented ||
+        !enabled ||
+        (event.key !== "ArrowDown" && event.key !== "ArrowUp")
+      ) {
+        return;
+      }
+      // Menu-button keyboard access does not depend on macOS-unavailable
+      // ContextMenu or Shift+F10 keys. Enter/Space activate the button
+      // natively; arrows explicitly open the menu in reading direction.
+      event.preventDefault();
+      if (anchor) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      show(bounds.left, bounds.bottom, event.currentTarget);
+    },
+  });
 
   return (
     <DropdownMenu
@@ -198,9 +302,12 @@ export function ContextActionMenu({
         onContextMenu={onContextMenu}
         onKeyDown={onKeyDown}
         ref={wrapperRef}
+        role="presentation"
       >
-        {children}
-        {overflowTrigger}
+        <OverflowTriggerContext.Provider value={overflowTrigger}>
+          {children}
+        </OverflowTriggerContext.Provider>
+        {triggerPlacement === "end" ? overflowTrigger : null}
       </div>
       {anchor && (
         <DropdownMenuPortal>
@@ -230,10 +337,14 @@ export function ContextActionMenu({
           if (openRef.current) return;
           const invoker = invokerRef.current;
           const active = invoker?.ownerDocument.activeElement;
+          const activeInsideMenu =
+            active instanceof HTMLElement &&
+            Boolean(contentRef.current?.contains(active));
           if (
             active &&
             active !== invoker?.ownerDocument.body &&
-            active !== invoker
+            active !== invoker &&
+            !activeInsideMenu
           ) {
             // Actions may intentionally focus a newly mounted editor or
             // confirmation. Its focus wins over delayed popup restoration.
@@ -243,9 +354,18 @@ export function ContextActionMenu({
             invoker.focus({ preventScroll: true });
           }
         }}
-        onInteractOutside={() => {
+        onInteractOutside={(event) => {
+          const target = event.target;
+          if (target instanceof Node && invokerRef.current?.contains(target)) {
+            // The visible invoker is intentionally outside Radix's hidden
+            // positioning trigger. Let its click toggle the controlled state
+            // instead of treating that same press as an outside dismissal.
+            event.preventDefault();
+            return;
+          }
           restoreFocusRef.current = false;
         }}
+        ref={setContentRef}
         onKeyDownCapture={(event) => {
           if (event.key !== "Tab") return;
           // Resume native Tab order at the invoker instead of inside the portal.

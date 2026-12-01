@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { ClipboardList, Inbox, ListChecks, SearchX } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import {
@@ -242,6 +246,8 @@ function PlanDetail({
     <ContextActionMenu
       label="Plan actions"
       scopeKey={`plan:${selectedPlan.id}:${status}`}
+      trigger={<ContextActionOverflowTrigger title="Plan actions" />}
+      triggerPlacement="slot"
       items={[
         ...(status === "draft"
           ? [
@@ -264,7 +270,12 @@ function PlanDetail({
       <DetailHeader
         kicker="Execution plan"
         objective={asString(selectedPlan.objective)}
-        status={<Badge tone={tagTone(tier)}>{titleCase(status)}</Badge>}
+        status={
+          <span className="flex items-center gap-1">
+            <Badge tone={tagTone(tier)}>{titleCase(status)}</Badge>
+            <ContextActionTriggerSlot />
+          </span>
+        }
         tags={
           <>
             <WorkTag tone={tagTone(tier)}>

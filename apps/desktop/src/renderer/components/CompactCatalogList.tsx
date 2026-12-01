@@ -1,4 +1,9 @@
-import { Button, type ContextAction, ContextActionMenu } from "@doolittle/ui";
+import {
+  Button,
+  type ContextAction,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+} from "@doolittle/ui";
 import { ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Badge } from "../lib";
@@ -81,9 +86,16 @@ export function CompactCatalogList({
               data-catalog-row="true"
             >
               <ContextActionMenu
+                className="dl-context-action-menu-row"
                 label={entry.contextMenuLabel ?? `${entry.title} actions`}
                 items={entry.contextActions ?? []}
                 scopeKey={`catalog:${resetKey}:${entry.id}`}
+                trigger={
+                  <ContextActionOverflowTrigger
+                    density="compact"
+                    title={entry.contextMenuLabel ?? `${entry.title} actions`}
+                  />
+                }
               >
                 <div className="flex min-w-0 items-center justify-between gap-4 max-[700px]:items-start">
                   <div className="grid min-w-0 flex-1 gap-0.5">

@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { ArrowLeft, CalendarClock } from "lucide-react";
 import {
   type ReactNode,
@@ -177,6 +181,8 @@ function AutomationDetail({
     <ContextActionMenu
       label={`${name} actions`}
       scopeKey={`automation:${id}:${status}:${confirmDelete}`}
+      trigger={<ContextActionOverflowTrigger title={`${name} actions`} />}
+      triggerPlacement="slot"
       items={[
         {
           id: "trigger",
@@ -284,6 +290,7 @@ function AutomationDetail({
             >
               Delete
             </button>
+            <ContextActionTriggerSlot />
           </>
         }
       />

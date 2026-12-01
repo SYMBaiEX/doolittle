@@ -1,4 +1,8 @@
-import { ContextActionMenu, PanelTabList } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  PanelTabList,
+} from "@doolittle/ui";
 import { ChevronDown, X } from "lucide-react";
 import {
   type ComponentProps,
@@ -132,6 +136,12 @@ export function OpenEditorTabs({
               ]}
               label={`Editor: ${item.id}`}
               scopeKey={`${scopeKey}:${item.id}`}
+              trigger={
+                <ContextActionOverflowTrigger
+                  density="compact"
+                  title={`Editor actions for ${item.id}`}
+                />
+              }
             >
               {cloneElement(tab as ReactElement<ComponentProps<"button">>, {
                 "aria-keyshortcuts": "Delete",

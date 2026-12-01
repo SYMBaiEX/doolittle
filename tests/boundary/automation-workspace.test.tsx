@@ -66,6 +66,7 @@ it("keeps automation timing in the row time slot with all detail actions", () =>
       ["Edit", "secondary-button"],
       ["Pause", "secondary-button"],
       ["Delete", "danger-button"],
+      ["", "dl-context-action-trigger"],
     ]);
   } finally {
     act(() => root.unmount());

@@ -4,7 +4,11 @@ import {
   useId,
   useRef,
 } from "react";
-import { type ContextAction, ContextActionMenu } from "./context-action-menu";
+import {
+  type ContextAction,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+} from "./context-action-menu";
 import { Input, NativeSelect } from "./controls";
 import { PanelTabList } from "./panel-tab-list";
 
@@ -187,6 +191,13 @@ export function SettingsMenu({
                   key={item.id}
                   label={`${item.label} settings actions`}
                   scopeKey={item.id}
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title={`${item.label} settings actions`}
+                    />
+                  }
+                  className="dl-context-action-menu-row"
                   items={
                     contextActions?.(item) ?? [
                       {
@@ -261,6 +272,13 @@ export function SettingsTabs({
           key={item.id}
           label={`${item.label} tab actions`}
           scopeKey={item.id}
+          trigger={
+            <ContextActionOverflowTrigger
+              density="compact"
+              title={`${item.label} tab actions`}
+            />
+          }
+          className="dl-context-action-menu-row"
           items={[
             {
               id: "open",

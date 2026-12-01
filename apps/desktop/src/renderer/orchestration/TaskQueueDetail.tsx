@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { type FormEvent, useRef } from "react";
 import { copyContextText } from "../context-menu-clipboard";
 import { asArray, asNumber, asString, Badge, displayTimestamp } from "../lib";
@@ -98,6 +102,10 @@ export function TaskQueueDetail({
     <ContextActionMenu
       label="Task actions"
       scopeKey={`task:${selectedTask.id}:${status}`}
+      trigger={
+        <ContextActionOverflowTrigger density="compact" title="Task actions" />
+      }
+      triggerPlacement="slot"
       items={[
         ...(["execute", "complete", "retry"] as const).map((action) => ({
           id: action,
@@ -151,7 +159,12 @@ export function TaskQueueDetail({
           selectedTask.profile || "automatic",
         )}`}
         objective={selectedTask.objective}
-        status={<Badge tone={tagTone(tier)}>{status}</Badge>}
+        status={
+          <span className="flex items-center gap-1">
+            <Badge tone={tagTone(tier)}>{status}</Badge>
+            <ContextActionTriggerSlot />
+          </span>
+        }
         tags={
           <>
             <WorkTag tone={tagTone(tier)}>

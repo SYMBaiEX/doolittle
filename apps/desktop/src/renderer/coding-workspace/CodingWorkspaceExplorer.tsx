@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { FileStack, GitCompareArrows, Search } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useMemo } from "react";
 import { PanelResizeHandle } from "../components/PanelResizeHandle";
@@ -112,69 +116,99 @@ export function CodingWorkspaceExplorer({
       new Map(changes.map((change) => [change.path, workspaceStatus(change)])),
     [changes],
   );
+  const explorerMenu =
+    leftPane === "files"
+      ? {
+          label: "Workspace explorer",
+          action: "Refresh workspace files",
+          disabled: false,
+          reload: treeResource.reload,
+        }
+      : leftPane === "changes"
+        ? {
+            label: "Workspace changes",
+            action: "Refresh changes",
+            disabled: false,
+            reload: changesResource.reload,
+          }
+        : {
+            label: "Workspace search",
+            action: "Refresh search results",
+            disabled: !searchQuery,
+            reload: searchResource.reload,
+          };
   return (
-    <aside
-      aria-label="Workspace explorer"
-      data-code-pane="explorer"
-      data-overlay={Boolean(dismissControl)}
-      id={`${panelId}-container`}
-      inert={inert}
-      className={`${CODING_PANE_CLASS} ${CODING_PANE_OVERLAY_CLASS} ${CODING_EXPLORER_CLASS}`}
+    <ContextActionMenu
+      label={explorerMenu.label}
+      scopeKey={`${contextScope}:${leftPane}`}
+      trigger={
+        <ContextActionOverflowTrigger
+          density="compact"
+          title={`${explorerMenu.label} actions`}
+        />
+      }
+      triggerPlacement="slot"
+      items={[
+        {
+          id: `refresh-${leftPane}`,
+          label: explorerMenu.action,
+          disabled: explorerMenu.disabled,
+          onSelect: explorerMenu.reload,
+        },
+      ]}
     >
-      {!dismissControl && (
-        <PanelResizeHandle
-          bounds={resizeBounds}
-          className={CODING_EXPLORER_RESIZER_CLASS}
-          controls={`${panelId}-container`}
-          direction="grow-right"
-          label="Resize code explorer"
-          onResize={onResize}
-          value={width}
-        />
-      )}
-      <div
-        className={`${CODING_PANE_TABS_CLASS} ${CODING_EXPLORER_TABS_CLASS}`}
-        data-compact={Boolean(dismissControl)}
+      <aside
+        aria-label="Workspace explorer"
+        data-code-pane="explorer"
+        data-overlay={Boolean(dismissControl)}
+        id={`${panelId}-container`}
+        inert={inert}
+        className={`${CODING_PANE_CLASS} ${CODING_PANE_OVERLAY_CLASS} ${CODING_EXPLORER_CLASS}`}
       >
-        <PaneTabs<LeftPane>
-          label="Explorer views"
-          options={[
-            { id: "files", label: "Files", icon: FileStack },
-            {
-              id: "changes",
-              label: "Changes",
-              icon: GitCompareArrows,
-              count: changes.length || undefined,
-            },
-            { id: "search", label: "Search", icon: Search },
-          ]}
-          panelId={panelId}
-          value={leftPane}
-          onChange={onLeftPaneChange}
-        />
-        {dismissControl}
-      </div>
-
-      <div
-        aria-labelledby={paneTabId(panelId, leftPane)}
-        className={`${CODING_PANE_BODY_CLASS} ide-explorer-panel`}
-        data-pane={leftPane}
-        id={panelId}
-        role="tabpanel"
-      >
-        {leftPane === "files" ? (
-          <ContextActionMenu
-            label="Workspace explorer"
-            scopeKey={`${contextScope}:${leftPane}`}
-            items={[
+        {!dismissControl && (
+          <PanelResizeHandle
+            bounds={resizeBounds}
+            className={CODING_EXPLORER_RESIZER_CLASS}
+            controls={`${panelId}-container`}
+            direction="grow-right"
+            label="Resize code explorer"
+            onResize={onResize}
+            value={width}
+          />
+        )}
+        <div
+          className={`${CODING_PANE_TABS_CLASS} ${CODING_EXPLORER_TABS_CLASS}`}
+          data-compact={Boolean(dismissControl)}
+        >
+          <PaneTabs<LeftPane>
+            label="Explorer views"
+            options={[
+              { id: "files", label: "Files", icon: FileStack },
               {
-                id: "refresh-files",
-                label: "Refresh workspace files",
-                onSelect: treeResource.reload,
+                id: "changes",
+                label: "Changes",
+                icon: GitCompareArrows,
+                count: changes.length || undefined,
               },
+              { id: "search", label: "Search", icon: Search },
             ]}
-          >
-            {treeResource.loading ? (
+            panelId={panelId}
+            value={leftPane}
+            onChange={onLeftPaneChange}
+          />
+          <ContextActionTriggerSlot />
+          {dismissControl}
+        </div>
+
+        <div
+          aria-labelledby={paneTabId(panelId, leftPane)}
+          className={`${CODING_PANE_BODY_CLASS} ide-explorer-panel`}
+          data-pane={leftPane}
+          id={panelId}
+          role="tabpanel"
+        >
+          {leftPane === "files" ? (
+            treeResource.loading ? (
               <LoadingBlock label="Reading workspace tree…" />
             ) : treeResource.error ? (
               <ErrorBlock
@@ -197,23 +231,11 @@ export function CodingWorkspaceExplorer({
               <EmptyBlock title="Workspace is empty">
                 Files appear here when the runtime exposes a workspace tree.
               </EmptyBlock>
-            )}
-          </ContextActionMenu>
-        ) : null}
+            )
+          ) : null}
 
-        {leftPane === "changes" ? (
-          <ContextActionMenu
-            label="Workspace changes"
-            scopeKey={`${contextScope}:${leftPane}`}
-            items={[
-              {
-                id: "refresh-changes",
-                label: "Refresh changes",
-                onSelect: changesResource.reload,
-              },
-            ]}
-          >
-            {changesResource.loading ? (
+          {leftPane === "changes" ? (
+            changesResource.loading ? (
               <LoadingBlock label="Inspecting Git changes…" />
             ) : changesResource.error ? (
               <ErrorBlock
@@ -230,6 +252,13 @@ export function CodingWorkspaceExplorer({
                     <ContextActionMenu
                       key={change.path}
                       label={`Changed file: ${change.path}`}
+                      trigger={
+                        <ContextActionOverflowTrigger
+                          density="compact"
+                          title="Changed file actions"
+                        />
+                      }
+                      className="dl-context-action-menu-row"
                       scopeKey={`${contextScope}:${change.path}`}
                       items={[
                         {
@@ -285,23 +314,10 @@ export function CodingWorkspaceExplorer({
               <EmptyBlock title="Working tree clean">
                 No staged, unstaged, or untracked files were reported.
               </EmptyBlock>
-            )}
-          </ContextActionMenu>
-        ) : null}
+            )
+          ) : null}
 
-        {leftPane === "search" ? (
-          <ContextActionMenu
-            label="Workspace search"
-            scopeKey={`${contextScope}:${leftPane}:${searchQuery}`}
-            items={[
-              {
-                id: "refresh-search",
-                label: "Refresh search results",
-                disabled: !searchQuery,
-                onSelect: searchResource.reload,
-              },
-            ]}
-          >
+          {leftPane === "search" ? (
             <div className={CODING_SEARCH_CLASS}>
               <form onSubmit={onSubmitSearch}>
                 <label>
@@ -340,6 +356,13 @@ export function CodingWorkspaceExplorer({
                     <ContextActionMenu
                       key={result.path}
                       label={`Search result: ${result.path}`}
+                      trigger={
+                        <ContextActionOverflowTrigger
+                          density="compact"
+                          title="Search result actions"
+                        />
+                      }
+                      className="dl-context-action-menu-row"
                       scopeKey={`${contextScope}:${searchQuery}:${result.path}`}
                       items={[
                         {
@@ -389,9 +412,9 @@ export function CodingWorkspaceExplorer({
                 </EmptyBlock>
               )}
             </div>
-          </ContextActionMenu>
-        ) : null}
-      </div>
-    </aside>
+          ) : null}
+        </div>
+      </aside>
+    </ContextActionMenu>
   );
 }

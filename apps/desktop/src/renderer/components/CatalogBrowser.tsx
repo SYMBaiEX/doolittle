@@ -1,4 +1,8 @@
-import { type ContextAction, ContextActionMenu } from "@doolittle/ui";
+import {
+  type ContextAction,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+} from "@doolittle/ui";
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { UiIcon } from "./UiIcon";
@@ -138,10 +142,17 @@ export function CatalogBrowser<T extends CatalogBrowserItem>({
             );
             return getActions ? (
               <ContextActionMenu
+                className="dl-context-action-menu-row"
                 items={getActions(item, select)}
                 key={item.id}
                 label={`${row.title} actions`}
                 scopeKey={`${idPrefix}:${resetKey}:${item.id}:${row.menuRevision ?? ""}`}
+                trigger={
+                  <ContextActionOverflowTrigger
+                    density="compact"
+                    title={`${row.title} actions`}
+                  />
+                }
               >
                 {tab}
               </ContextActionMenu>
