@@ -72,7 +72,8 @@ function writeTranscriptCache(
     };
     for (const [sessionId, sessionMessages] of entries) {
       // Older caches built the snapshot in a plain object and omitted this key.
-      if (sessionId === "__proto__") continue;
+      // Empty arrays are composer placeholders, not conversation history.
+      if (sessionId === "__proto__" || sessionMessages.length === 0) continue;
       const cached = previous?.get(sessionId);
       const reuse = cached?.messages === sessionMessages;
       // A compact entry only exists when the full protected transcript could
@@ -185,10 +186,14 @@ export function loadStoredChatMessages(
       return {};
     }
     return Object.fromEntries(
-      Object.entries(parsed).map(([sessionId, messages]) => [
-        sessionId,
-        Array.isArray(messages) ? messages.filter(isStoredDisplayMessage) : [],
-      ]),
+      Object.entries(parsed)
+        .map(([sessionId, messages]) => [
+          sessionId,
+          Array.isArray(messages)
+            ? messages.filter(isStoredDisplayMessage)
+            : [],
+        ])
+        .filter(([, messages]) => messages.length > 0),
     ) as ConversationStore;
   } catch {
     return {};

@@ -428,7 +428,7 @@ export async function handleBotApiRequest(
           // chat. Persist that authority before publishing a scoped chat.
           if (!reusable)
             registry.projectAccess.rememberConfirmed(currentAccess);
-          const conversation = registry.bindConversationWorkspace(
+          const conversation = registry.bindProvisionalConversationWorkspace(
             botId,
             sessionId,
             currentProject,
@@ -436,7 +436,10 @@ export async function handleBotApiRequest(
           return jsonResponse(201, { conversation });
         }
         return jsonResponse(201, {
-          conversation: registry.bindConversationWorkspace(botId, sessionId),
+          conversation: registry.bindProvisionalConversationWorkspace(
+            botId,
+            sessionId,
+          ),
         });
       }
     }

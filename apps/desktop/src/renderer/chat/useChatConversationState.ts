@@ -130,7 +130,7 @@ export interface ChatSessionForRender extends SessionSummary {
   pinned: boolean;
 }
 
-function projectChatSessions({
+export function projectChatSessions({
   messages,
   pinnedSessions,
   remoteSessions,
@@ -144,9 +144,11 @@ function projectChatSessions({
   );
 
   for (const [sessionId, localMessages] of Object.entries(messages)) {
+    const remoteSession = byId.get(sessionId);
+    // An untouched composer placeholder is ephemeral UI state, not history.
+    if (localMessages.length === 0 && !remoteSession) continue;
     const firstUser = localMessages.find((message) => message.role === "user");
     const last = localMessages.at(-1);
-    const remoteSession = byId.get(sessionId);
     byId.set(sessionId, {
       ...remoteSession,
       sessionId,
