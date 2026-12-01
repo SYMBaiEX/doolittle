@@ -106,6 +106,7 @@ export class BotProcessRegistry {
   private readonly createBackend: NonNullable<
     BotProcessRegistryOptions["createBackend"]
   >;
+  private legacyEmptyConversationCleanup: Promise<void> | null = null;
 
   constructor(
     private readonly target: BackendLaunchTarget,
@@ -177,6 +178,23 @@ export class BotProcessRegistry {
           managerOptions,
           () => this.defaultBackend.getEngineClient(),
         ));
+    // Empty pre-upgrade drafts can be retired only after their canonical
+    // runtime is ready to prove that no message was ever persisted.
+    const subscribe = (
+      this.defaultBackend as {
+        subscribe?: (listener: (state: { phase: string }) => void) => void;
+      }
+    ).subscribe;
+    subscribe?.call(this.defaultBackend, (state) => {
+      if (state.phase === "ready") {
+        void this.pruneVerifiedEmptyLegacyConversations().catch(
+          () => undefined,
+        );
+      }
+    });
+    if (this.defaultBackend.getState().phase === "ready") {
+      void this.pruneVerifiedEmptyLegacyConversations().catch(() => undefined);
+    }
   }
 
   get(botId?: string): BotDefinition {
@@ -298,6 +316,36 @@ export class BotProcessRegistry {
     sessionId: string,
     project?: Awaited<ReturnType<BotProcessRegistry["readLeadProject"]>>,
   ): BoundConversation {
+    return this.bindConversationWorkspaceLifecycle(
+      botId,
+      sessionId,
+      project,
+      false,
+    );
+  }
+
+  /** Confirmed scope for an unsent draft; promoted only by its first run. */
+  bindProvisionalConversationWorkspace(
+    botId: string,
+    sessionId: string,
+    project?: Awaited<ReturnType<BotProcessRegistry["readLeadProject"]>>,
+  ): BoundConversation {
+    return this.bindConversationWorkspaceLifecycle(
+      botId,
+      sessionId,
+      project,
+      true,
+    );
+  }
+
+  private bindConversationWorkspaceLifecycle(
+    botId: string,
+    sessionId: string,
+    project:
+      | Awaited<ReturnType<BotProcessRegistry["readLeadProject"]>>
+      | undefined,
+    provisional: boolean,
+  ): BoundConversation {
     const bot = this.get(botId);
     const root = project?.workspacePath ?? this.scratchWorkspace(bot.id);
     if (!statSync(root).isDirectory() || realpathSync(root) !== root)
@@ -318,6 +366,7 @@ export class BotProcessRegistry {
               : {}),
           }
         : undefined,
+      { provisional },
     );
   }
 
@@ -548,7 +597,36 @@ export class BotProcessRegistry {
       throw new Error("Conversation is not present in the lead runtime.");
   }
 
-  private async readLeadSessionSummary(sessionId: string): Promise<{
+  /** Retire only pre-upgrade rows whose canonical runtime proves zero messages. */
+  async pruneVerifiedEmptyLegacyConversations(): Promise<void> {
+    if (this.legacyEmptyConversationCleanup)
+      return this.legacyEmptyConversationCleanup;
+    const cleanup = (async () => {
+      for (const candidate of this.conversations.legacyEmptyConversationCandidates()) {
+        try {
+          const backend = this.readyBackendFor(candidate.botId);
+          const state = backend?.getState();
+          if (!backend || state?.phase !== "ready" || !state.url) continue;
+          const summary = await this.readRuntimeSessionSummary(
+            state.url,
+            candidate.sessionId,
+          );
+          if (summary.messageCount !== 0) continue;
+          this.conversations.removeVerifiedEmptyLegacyConversation(candidate);
+        } catch {
+          // Verification or persistence failure retains the row unchanged.
+        }
+      }
+    })().finally(() => {
+      if (this.legacyEmptyConversationCleanup === cleanup) {
+        this.legacyEmptyConversationCleanup = null;
+      }
+    });
+    this.legacyEmptyConversationCleanup = cleanup;
+    return cleanup;
+  }
+
+  private readLeadSessionSummary(sessionId: string): Promise<{
     sessionId: string;
     projectId?: string;
     title?: string;
@@ -557,8 +635,20 @@ export class BotProcessRegistry {
     const state = this.defaultBackend.getState();
     if (state.phase !== "ready" || !state.url)
       throw new Error("The lead runtime is not ready.");
+    return this.readRuntimeSessionSummary(state.url, sessionId);
+  }
+
+  private async readRuntimeSessionSummary(
+    runtimeUrl: string,
+    sessionId: string,
+  ): Promise<{
+    sessionId: string;
+    projectId?: string;
+    title?: string;
+    messageCount: number;
+  }> {
     const response = await this.runtimeFetch(
-      `${state.url}/sessions/summary?sessionId=${encodeURIComponent(sessionId)}`,
+      `${runtimeUrl}/sessions/summary?sessionId=${encodeURIComponent(sessionId)}`,
       { signal: AbortSignal.timeout(10_000) },
     );
     if (!response.ok)

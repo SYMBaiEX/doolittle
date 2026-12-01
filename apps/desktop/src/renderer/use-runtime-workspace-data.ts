@@ -17,6 +17,63 @@ import type { ToastInput } from "./components/ToastRegion";
 import { desktopRequest } from "./lib";
 import { confirmedConversationSummary } from "./session-conversation-scope";
 
+/** Confirmed access scope updates an existing row, but never creates history. */
+export function mergeConfirmedConversationScope(
+  current: readonly SessionSummary[],
+  scope: BotConversationScope,
+): SessionSummary[] | null {
+  const existing = current.find((row) => row.sessionId === scope.sessionId);
+  if (!existing) return null;
+  const confirmed = confirmedConversationSummary(scope, existing);
+  if (
+    existing.botId === confirmed.botId &&
+    existing.projectId === confirmed.projectId &&
+    existing.workspacePath === confirmed.workspacePath &&
+    JSON.stringify(existing.projectContext) ===
+      JSON.stringify(confirmed.projectContext)
+  )
+    return null;
+  return current.map((row) =>
+    row.sessionId === scope.sessionId
+      ? confirmedConversationSummary(scope, row)
+      : row,
+  );
+}
+
+/** The first owner-verified nonzero summary creates durable history. */
+export function mergePublishedSessionSummary(
+  current: readonly SessionSummary[],
+  summary: SessionSummary,
+): SessionSummary[] | null {
+  const matchesOwner = (row: SessionSummary) =>
+    row.sessionId === summary.sessionId &&
+    row.botId === summary.botId &&
+    row.projectId === summary.projectId &&
+    row.workspacePath === summary.workspacePath;
+  if (
+    current.some(
+      (row) => row.sessionId === summary.sessionId && !matchesOwner(row),
+    )
+  )
+    return null;
+  if (!current.some(matchesOwner)) return [summary, ...current];
+  let changed = false;
+  const next = current.map((row) => {
+    if (!matchesOwner(row) || row.messageCount !== 0) return row;
+    changed = true;
+    return {
+      ...row,
+      title: summary.title,
+      messageCount: summary.messageCount,
+      startedAt: summary.startedAt ?? row.startedAt,
+      endedAt: summary.endedAt,
+      participants: summary.participants,
+      preview: summary.preview,
+    };
+  });
+  return changed ? next : null;
+}
+
 export function useRuntimeWorkspaceData(
   pushToast: (toast: ToastInput) => string,
 ) {
@@ -57,29 +114,14 @@ export function useRuntimeWorkspaceData(
   const publishConfirmedConversation = useCallback(
     (scope: BotConversationScope) => {
       if (!mountedRef.current) return;
-      const previous = sessionsRef.current.find(
-        (row) => row.sessionId === scope.sessionId,
-      );
-      const confirmed = confirmedConversationSummary(scope, previous);
-      if (
-        previous &&
-        previous.botId === confirmed.botId &&
-        previous.projectId === confirmed.projectId &&
-        previous.workspacePath === confirmed.workspacePath &&
-        JSON.stringify(previous.projectContext) ===
-          JSON.stringify(confirmed.projectContext)
-      )
-        return;
+      // Scope confirmation is access state, not history. A host-confirmed but
+      // unsent draft must never manufacture a session row; the first runtime
+      // summary or inventory refresh after a sent message owns that transition.
+      if (!mergeConfirmedConversationScope(sessionsRef.current, scope)) return;
       // An inventory started before this host commit cannot erase or move its row.
       sessionInventoryRevision.current++;
       setSessions((current) => {
-        const existing = current.find(
-          (row) => row.sessionId === scope.sessionId,
-        );
-        const next = [
-          confirmedConversationSummary(scope, existing),
-          ...current.filter((row) => row.sessionId !== scope.sessionId),
-        ];
+        const next = mergeConfirmedConversationScope(current, scope) ?? current;
         sessionsRef.current = next;
         return next;
       });
@@ -97,31 +139,13 @@ export function useRuntimeWorkspaceData(
       !summary.messageCount
     )
       return;
-    const matchesUntitledOwner = (row: SessionSummary) =>
-      row.sessionId === summary.sessionId &&
-      row.botId === summary.botId &&
-      row.projectId === summary.projectId &&
-      row.workspacePath === summary.workspacePath &&
-      row.messageCount === 0;
-    if (!sessionsRef.current.some(matchesUntitledOwner)) return;
+    if (!mergePublishedSessionSummary(sessionsRef.current, summary)) return;
 
-    // A catalog started before the first prompt must not restore its
-    // ledger-only placeholder after an owner-verified summary arrives.
+    // The first owner-verified nonzero summary is the durability boundary for
+    // a previously ephemeral draft. Until this arrives it has no history row.
     sessionInventoryRevision.current++;
     setSessions((current) => {
-      const next = current.map((row) =>
-        matchesUntitledOwner(row)
-          ? {
-              ...row,
-              title: summary.title,
-              messageCount: summary.messageCount,
-              startedAt: summary.startedAt ?? row.startedAt,
-              endedAt: summary.endedAt,
-              participants: summary.participants,
-              preview: summary.preview,
-            }
-          : row,
-      );
+      const next = mergePublishedSessionSummary(current, summary) ?? current;
       sessionsRef.current = next;
       return next;
     });

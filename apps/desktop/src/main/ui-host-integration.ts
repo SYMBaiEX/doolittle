@@ -49,6 +49,10 @@ export interface UiRuntimeRegistry {
     sessionId: string,
     projectId?: string,
   ): SavedConversation;
+  bindProvisionalConversationWorkspace(
+    botId: string,
+    sessionId: string,
+  ): SavedConversation;
   assertConversationOwner(
     botId: string,
     sessionId: string,
@@ -237,10 +241,9 @@ export class NativeUiBackend implements UiHostBackend {
 
   async createConversation(botId: string): Promise<UiTarget> {
     const bot = this.options.registry.get(botId);
-    const owner = this.options.registry.bindConversation(
+    const owner = this.options.registry.bindProvisionalConversationWorkspace(
       bot.id,
       randomUUID(),
-      bot.projectId,
     );
     return targetOf(owner);
   }
