@@ -1,0 +1,22 @@
+{
+  "name": "@doolittle/chat-presentation",
+  "version": "0.1.5",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./chat-presentation": "./src/chat-presentation.ts",
+    "./invocation-projection": "./src/invocation-projection.ts",
+    "./message-output": "./src/message-output.ts",
+    "./models": "./src/models.ts",
+    "./run-activity": "./src/run-activity.ts",
+    "./tool-activity-details": "./src/tool-activity-details.ts"
+  },
+  "dependencies": {
+    "@doolittle/contracts": "workspace:*",
+    "@elizaos/shared": "2.0.11-beta.7"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

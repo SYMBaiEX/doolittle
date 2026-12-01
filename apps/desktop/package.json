@@ -33,6 +33,7 @@
     "test:related": "nubx vitest related --run --config vitest.config.ts"
   },
   "dependencies": {
+    "@doolittle/chat-presentation": "workspace:*",
     "electron-updater": "^6.8.11",
     "@doolittle/storage": "workspace:*",
     "ofetch": "1.5.1",
