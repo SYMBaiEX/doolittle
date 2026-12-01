@@ -23,6 +23,7 @@
   "dependencies": {
     "@agentclientprotocol/codex-acp": "2.9.0",
     "@doolittle/agent": "workspace:*",
+    "@doolittle/chat-presentation": "workspace:*",
     "@doolittle/contracts": "workspace:*",
     "@doolittle/storage": "workspace:*",
     "@elizaos/core": "workspace:2.0.5",

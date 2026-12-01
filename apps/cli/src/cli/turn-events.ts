@@ -1,4 +1,9 @@
+import type {
+  ChatPresentationPart,
+  SourceReference,
+} from "@doolittle/chat-presentation";
 import type { CodingVerificationReceipt } from "@doolittle/contracts";
+import type { RunUpdateEvent } from "@doolittle/contracts/run";
 import {
   sanitizeSingleLineTerminalText,
   sanitizeTerminalText,
@@ -31,6 +36,8 @@ export type CliTurnEvent =
       timestamp: string;
       runEventType: string;
       detail: string;
+      runId?: string;
+      runEvent?: RunUpdateEvent;
     }
   | CodingVerificationReceipt
   | {
@@ -39,6 +46,9 @@ export type CliTurnEvent =
       text: string;
       tone: "info" | "success" | "warning" | "error" | "agent";
       shouldExit: boolean;
+      runId?: string;
+      parts?: ChatPresentationPart[];
+      sources?: SourceReference[];
     }
   | {
       type: "error";
@@ -50,6 +60,7 @@ export type CliTurnEvent =
       timestamp: string;
       status: "completed" | "failed" | "cancelled";
       elapsedMs?: number;
+      runId?: string;
     };
 
 export function encodeCliTurnEvent(event: CliTurnEvent): string {

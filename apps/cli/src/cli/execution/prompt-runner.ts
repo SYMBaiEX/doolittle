@@ -4,6 +4,10 @@ import {
   getRunElapsedMs,
   shouldRenderRunEvent,
 } from "@doolittle/agent/runtime/run-progress";
+import {
+  createCliRunEvidenceStore,
+  projectCliRunEvidence,
+} from "../run-evidence";
 import { executeCliInput } from "./dispatch";
 import {
   type CliExecutionResult,
@@ -53,11 +57,13 @@ export async function runCliPromptWithEvents(
     command,
   });
 
+  const runEvidence = createCliRunEvidenceStore();
   const unsubscribeRunUpdates = context.services.runController.onUpdate(
     async (event) => {
       if (event.sessionId !== state.activeSessionId) {
         return;
       }
+      runEvidence.capture(event);
       if (!shouldRenderRunEvent(event.run.progressMode, event)) {
         return;
       }
@@ -71,6 +77,8 @@ export async function runCliPromptWithEvents(
         timestamp: new Date().toISOString(),
         runEventType: event.type,
         detail,
+        runId: event.run.runId,
+        runEvent: event,
       });
     },
   );
@@ -135,18 +143,31 @@ export async function runCliPromptWithEvents(
     unsubscribeCodingVerification = undefined;
     await Promise.all(pendingCodingVerificationWrites);
     if (codingVerificationWriteFailed) throw codingVerificationWriteError;
+    const evidence = result.runId ? runEvidence.get(result.runId) : undefined;
+    const structured = evidence
+      ? projectCliRunEvidence({
+          evidence,
+          body: result.text,
+          createdAt: new Date().toISOString(),
+          error: result.status === "failed",
+        })
+      : undefined;
     await handlers?.onEvent?.({
       type: "result",
       timestamp: new Date().toISOString(),
       text: result.text,
       tone: result.tone ?? "info",
       shouldExit: result.shouldExit ?? false,
+      ...(result.runId ? { runId: result.runId } : {}),
+      ...(structured?.parts ? { parts: structured.parts } : {}),
+      ...(structured?.sources ? { sources: structured.sources } : {}),
     });
     await handlers?.onEvent?.({
       type: "completed",
       timestamp: new Date().toISOString(),
       status: getCliResultStatus(result, options?.abortSignal),
       elapsedMs: latestRunElapsedMs,
+      ...(result.runId ? { runId: result.runId } : {}),
     });
     return {
       result,
