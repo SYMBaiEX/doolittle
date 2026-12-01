@@ -53,8 +53,14 @@ it("moves workspace tab focus without replacing the selected panel", async () =>
     );
     const queue = container.querySelector<HTMLButtonElement>("#work-tasks-tab");
     const runs = container.querySelector<HTMLButtonElement>("#work-runs-tab");
+    const tablist = container.querySelector<HTMLElement>('[role="tablist"]');
     expect(queue?.getAttribute("aria-controls")).toBe("work-panel");
     expect(runs?.getAttribute("aria-controls")).toBe("runs-panel");
+    // Regression: the visible selected tab is the sole tab stop. The
+    // scrollport must not intercept keyboard entry as a tabindex=0 element.
+    expect(queue?.tabIndex).toBe(0);
+    expect(runs?.tabIndex).toBe(-1);
+    expect(tablist?.hasAttribute("tabindex")).toBe(false);
 
     await act(async () => {
       queue?.focus();
@@ -200,14 +206,9 @@ it("exposes overflow controls only when needed and snaps to tab boundaries", asy
     const inbox = host.querySelector<HTMLButtonElement>(
       "#overflow-work-inbox-tab",
     );
-    // A second click on an already focused tab leaves Radix's pointer-entry
-    // flag set. Keyboard re-entry must still land on a tab, not the scrollport.
-    act(() => {
-      queue?.focus();
-      queue?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-      queue?.blur();
-      list.focus();
-    });
+    // The scrollport is not a tab stop; keyboard navigation starts directly
+    // on the selected tab and moves among tabs without changing selection.
+    act(() => queue?.focus());
     expect(document.activeElement).toBe(queue);
     await act(async () => {
       queue?.focus();
@@ -219,8 +220,20 @@ it("exposes overflow controls only when needed and snaps to tab boundaries", asy
     expect(document.activeElement).toBe(inbox);
     expect(queue?.getAttribute("aria-selected")).toBe("true");
     expect(onSelect).not.toHaveBeenCalled();
+    await act(async () => {
+      inbox?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, key: "Home" }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(document.activeElement).toBe(queue);
+    expect(queue?.getAttribute("aria-selected")).toBe("true");
+    expect(onSelect).not.toHaveBeenCalled();
     vi.mocked(list.scrollTo).mockClear();
-    act(() => inbox?.click());
+    act(() => {
+      inbox?.focus();
+      inbox?.click();
+    });
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("inbox");
     expect(inbox?.getAttribute("aria-selected")).toBe("true");
     expect(list.scrollLeft).toBe(264);
