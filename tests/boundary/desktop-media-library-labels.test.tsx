@@ -66,6 +66,18 @@ afterEach(() => {
   container.remove();
 });
 
+it("opens the library-wide asset scope by default when a chat is selected", () => {
+  act(() => root.render(<MediaLibraryTab active sessionId="session-1" />));
+
+  expect(
+    container.querySelector<HTMLInputElement>(
+      '[aria-label="Asset scope"] input[value="all"]',
+    )?.checked,
+  ).toBe(true);
+  expect(container.textContent).toContain("morning narration");
+  expect(container.textContent).not.toContain("No assets in this chat");
+});
+
 it("names audio and video previews with the asset identity", () => {
   act(() => root.render(<MediaLibraryTab active />));
 

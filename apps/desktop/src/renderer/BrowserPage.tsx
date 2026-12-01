@@ -2,6 +2,8 @@ import {
   Button,
   type ContextAction,
   ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
   Input,
 } from "@doolittle/ui";
 import {
@@ -170,6 +172,8 @@ export function BrowserPage({
         items={previewActions}
         label="Browser navigation actions"
         scopeKey={`${botId ?? "lead"}:${currentUrl}`}
+        trigger={<ContextActionOverflowTrigger title="Browser actions" />}
+        triggerPlacement="slot"
       >
         <form
           className={BROWSER_ADDRESS_CLASS}
@@ -230,6 +234,7 @@ export function BrowserPage({
           <Button disabled={!active} size="sm" type="submit">
             Open
           </Button>
+          <ContextActionTriggerSlot />
         </form>
       </ContextActionMenu>
 
@@ -244,6 +249,8 @@ export function BrowserPage({
           items={previewActions}
           label="Browser preview actions"
           scopeKey={`${botId ?? "lead"}:${currentUrl}`}
+          trigger={<ContextActionOverflowTrigger title="Browser actions" />}
+          triggerPlacement="slot"
         >
           <section className={BROWSER_CANVAS_CLASS}>
             <div className={BROWSER_CANVAS_TOOLBAR_CLASS}>
@@ -289,6 +296,7 @@ export function BrowserPage({
                     ? "Capture mode"
                     : "Local preview"}
               </Badge>
+              <ContextActionTriggerSlot />
             </div>
             {embedded && previewStatus === "unreachable" ? (
               <div

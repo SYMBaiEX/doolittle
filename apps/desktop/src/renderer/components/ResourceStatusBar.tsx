@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   type ResourceStatusItem,
   resourceStatusLabel,
+  resourceStatusOf,
   summarizeResourceStatuses,
 } from "../resource-status";
+
+export const RESOURCE_STATUS_SLOW_MS = 5_000;
 
 const STATUS_INDICATOR_CLASS_NAMES = {
   disabled: "bg-[var(--faint)] shadow-none",
@@ -27,9 +30,25 @@ export function ResourceStatusBar({
   const summary = summarizeResourceStatuses(resources);
   const failedResources = resources.filter(
     ({ resource }) =>
-      resource.status === "error" ||
+      resourceStatusOf(resource) === "error" ||
       (!resource.status && Boolean(resource.error) && !resource.data),
   );
+  const waitingResources = resources.filter(
+    ({ resource }) => resourceStatusOf(resource) === "loading",
+  );
+  const waiting = waitingResources.length > 0;
+  const [slowWaiting, setSlowWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting) {
+      setSlowWaiting(false);
+      return;
+    }
+    const timeout = window.setTimeout(
+      () => setSlowWaiting(true),
+      RESOURCE_STATUS_SLOW_MS,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [waiting]);
   const retry = () => {
     for (const { resource } of failedResources) resource.reload();
   };
@@ -70,6 +89,30 @@ export function ResourceStatusBar({
           ) : null}
           {children}
         </div>
+      ) : null}
+      {waitingResources.length > 0 || failedResources.length > 0 ? (
+        <ul className="resource-status-bar__sources m-0 flex min-w-0 max-w-full basis-full list-none flex-wrap gap-x-3 gap-y-0.5 pl-[13px] text-[length:var(--text-meta)] text-[var(--muted)] [overflow-wrap:anywhere]">
+          {waitingResources.map(({ label, required }) => (
+            <li key={`waiting:${label}`}>
+              Waiting on {label}
+              {required === false ? " (optional)" : ""}
+            </li>
+          ))}
+          {failedResources.map(({ label, resource, required }) => (
+            <li className="text-[var(--bad)]" key={`failed:${label}`}>
+              {label} failed
+              {required === false ? " (optional)" : ""}
+              {resource.error ? `: ${resource.error}` : ""}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {waiting && slowWaiting ? (
+        <span className="resource-status-bar__slow basis-full pl-[13px] text-[length:var(--text-meta)] text-[var(--muted)]">
+          Taking longer than expected. Pending requests have not failed; the
+          local runtime has not answered them yet. Missing content appears
+          automatically when responses arrive.
+        </span>
       ) : null}
     </div>
   );

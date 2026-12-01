@@ -2,6 +2,8 @@ import {
   Button,
   type ContextAction,
   ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
   Input,
 } from "@doolittle/ui";
 import { useMediaQuery } from "@doolittle/ui/environment";
@@ -860,6 +862,13 @@ function SessionWorkspaceContent({ renderPanel, ...props }: WorkspaceProps) {
                   ]}
                   label={`${titleFor(id)} conversation actions`}
                   scopeKey={`finder:${id}`}
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title={`${titleFor(id)} conversation actions`}
+                    />
+                  }
+                  className="dl-context-action-menu-row"
                 >
                   <Button
                     variant="ghost"
@@ -944,6 +953,12 @@ function SessionWorkspaceContent({ renderPanel, ...props }: WorkspaceProps) {
                       items={panelActions(id)}
                       label={`${titleFor(id)} view actions`}
                       scopeKey={`conversation-view:${id}:${layout.focusedId}`}
+                      trigger={
+                        <ContextActionOverflowTrigger
+                          density="compact"
+                          title={`${titleFor(id)} view actions`}
+                        />
+                      }
                     >
                       <Button
                         variant="ghost"
@@ -1140,6 +1155,13 @@ function SessionWorkspaceContent({ renderPanel, ...props }: WorkspaceProps) {
                     items={panelActions(id)}
                     label={`${title} panel actions`}
                     scopeKey={`conversation-panel:${id}:${layout.focusedId}`}
+                    trigger={
+                      <ContextActionOverflowTrigger
+                        density="compact"
+                        title={`${title} panel actions`}
+                      />
+                    }
+                    triggerPlacement="slot"
                   >
                     <div className="flex min-h-10 shrink-0 items-center justify-between gap-1 border-b border-[var(--border)] bg-[var(--surface)] px-2">
                       <Button
@@ -1180,6 +1202,7 @@ function SessionWorkspaceContent({ renderPanel, ...props }: WorkspaceProps) {
                       >
                         <ArrowRight aria-hidden size={13} />
                       </Button>
+                      <ContextActionTriggerSlot />
                       <Button
                         variant="ghost"
                         aria-label={`Close ${title}`}
@@ -1228,6 +1251,23 @@ function SessionWorkspaceContent({ renderPanel, ...props }: WorkspaceProps) {
                 key={divider.path}
                 label="Conversation divider actions"
                 scopeKey={`divider:${divider.path}`}
+                trigger={
+                  <ContextActionOverflowTrigger
+                    className="absolute z-20 shadow-sm"
+                    density="compact"
+                    style={{
+                      left:
+                        divider.axis === "horizontal"
+                          ? `calc(${divider.x}% + 10px)`
+                          : `calc(${divider.x}% + 4px)`,
+                      top:
+                        divider.axis === "horizontal"
+                          ? `calc(${divider.y}% + 4px)`
+                          : `calc(${divider.y}% + 10px)`,
+                    }}
+                    title="Conversation divider actions"
+                  />
+                }
               >
                 <hr
                   aria-label={`Resize ${divider.axis === "horizontal" ? "left and right" : "upper and lower"} conversations`}

@@ -65,7 +65,7 @@ export function queuedMessageMatchesConfirmedScope(
   );
 }
 
-/** A host-confirmed binding is already a durable chat, even before history loads. */
+/** Merge host-confirmed scope into a row that already represents real history. */
 export function confirmedConversationSummary(
   owner: BotConversationScope,
   previous?: SessionSummary,

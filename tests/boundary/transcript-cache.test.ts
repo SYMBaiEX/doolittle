@@ -60,7 +60,7 @@ it("keeps the selected conversation and trims later entries within the same cach
 it("keeps malformed cache rows and storage failures outside the live conversation state", () => {
   const storage = cache();
   storage.setItem("ignored", '{"old":[null,{"id":"broken"}]}');
-  expect(loadStoredChatMessages(storage)).toEqual({ old: [] });
+  expect(loadStoredChatMessages(storage)).toEqual({});
   storage.setItem.mockImplementation(() => {
     throw new Error("storage quota unavailable");
   });

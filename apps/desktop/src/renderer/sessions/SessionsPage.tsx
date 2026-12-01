@@ -1,4 +1,10 @@
-import { Button, ContextActionMenu, StateSurface } from "@doolittle/ui";
+import {
+  Button,
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+  StateSurface,
+} from "@doolittle/ui";
 import { ArrowLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import type { SessionSummary } from "../../shared/contracts";
@@ -119,6 +125,7 @@ export function SessionsPage({
       >
         Refresh
       </Button>
+      <ContextActionTriggerSlot />
     </>
   );
 
@@ -146,6 +153,10 @@ export function SessionsPage({
       ]}
       label="Conversation history actions"
       scopeKey={`history:${projectId ?? "all"}`}
+      trigger={
+        <ContextActionOverflowTrigger title="Conversation history actions" />
+      }
+      triggerPlacement="slot"
     >
       <div
         className={SESSIONS_PAGE_CLASS}

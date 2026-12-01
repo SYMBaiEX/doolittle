@@ -922,6 +922,70 @@
   }
 }
 
+/* Visible overflow affordances share the quiet icon-button treatment. */
+.dl-context-action-menu-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+.dl-context-action-menu-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dl-context-action-trigger {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-liquid),
+    color var(--motion-feedback) var(--ease-liquid);
+}
+.dl-context-action-trigger:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.dl-context-action-trigger:focus-visible {
+  outline: var(--focus-quiet);
+  outline-offset: var(--focus-quiet-offset);
+}
+.dl-context-action-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.dl-context-action-trigger--compact {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs, 4px);
+}
+.dl-context-action-trigger-icon {
+  width: 16px;
+  height: 16px;
+}
+.dl-context-action-trigger--compact .dl-context-action-trigger-icon {
+  width: 14px;
+  height: 14px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .dl-context-action-trigger:not(.dl-context-action-trigger--compact) {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-context-action-trigger {
+    transition: none;
+  }
+}
+
 /* Portaled menus carry their own theme contract, independent of route shells. */
 .dl-action-menu-anchor {
   position: fixed;

@@ -1,4 +1,4 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import { ContextActionMenu, ContextActionOverflowTrigger } from "@doolittle/ui";
 import {
   Bot,
   Check,
@@ -282,6 +282,13 @@ export function ActivityCardRow({
           ]}
           label={`Tool actions for ${label}`}
           scopeKey={detailId}
+          trigger={
+            <ContextActionOverflowTrigger
+              density="compact"
+              title={`Tool actions for ${label}`}
+            />
+          }
+          className="dl-context-action-menu-row"
         >
           {rowButton}
         </ContextActionMenu>

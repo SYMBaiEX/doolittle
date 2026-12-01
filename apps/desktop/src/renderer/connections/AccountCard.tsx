@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@elizaos/ui/components/ui/dialog";
 import { Input } from "@elizaos/ui/input";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { DisplayAccount } from "../account-pool-ui";
 import { Badge } from "../lib";
 
@@ -27,6 +27,7 @@ type AccountCardProps = {
   onDelete: () => Promise<void>;
   testBusy?: boolean;
   refreshBusy?: boolean;
+  actionMenuTrigger?: ReactNode;
 };
 
 function Usage({
@@ -75,6 +76,7 @@ export function AccountCard({
   onDelete,
   testBusy = false,
   refreshBusy = false,
+  actionMenuTrigger,
 }: AccountCardProps) {
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(account.label);
@@ -172,6 +174,7 @@ export function AccountCard({
             ? new Date(account.lastUsedAt).toLocaleString()
             : "Never"}
         </small>
+        {actionMenuTrigger}
         <Button
           type="button"
           variant="ghost"

@@ -3,7 +3,13 @@ import type {
   BotTeamCatalogResponse,
   SharedKnowledgeResponse,
 } from "@doolittle/contracts/bots";
-import { ContextActionMenu, NativeSelect, StateSurface } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+  NativeSelect,
+  StateSurface,
+} from "@doolittle/ui";
 import { Bookmark, RotateCw, ShieldMinus, ShieldPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -224,6 +230,13 @@ export function ProjectKnowledgePanel({ active }: { active: boolean }) {
                 <ContextActionMenu
                   label={`Shared finding: ${record.title}`}
                   scopeKey={contextScope}
+                  trigger={
+                    <ContextActionOverflowTrigger
+                      density="compact"
+                      title={`Shared finding actions for ${record.title}`}
+                    />
+                  }
+                  triggerPlacement="slot"
                   items={[
                     ...(!record.revokedAt
                       ? [
@@ -256,17 +269,20 @@ export function ProjectKnowledgePanel({ active }: { active: boolean }) {
                     },
                   ]}
                 >
-                  <div>
-                    <h4 className="text-base font-medium [overflow-wrap:anywhere]">
-                      {record.title}
-                    </h4>
-                    <p className="text-sm text-[var(--muted)]">
-                      From {sourceName} · {record.scope.kind}{" "}
-                      {record.scope.kind === "team"
-                        ? teamLabel
-                        : record.scope.id}{" "}
-                      · {record.revokedAt ? "Revoked" : "Privately promoted"}
-                    </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="text-base font-medium [overflow-wrap:anywhere]">
+                        {record.title}
+                      </h4>
+                      <p className="text-sm text-[var(--muted)]">
+                        From {sourceName} · {record.scope.kind}{" "}
+                        {record.scope.kind === "team"
+                          ? teamLabel
+                          : record.scope.id}{" "}
+                        · {record.revokedAt ? "Revoked" : "Privately promoted"}
+                      </p>
+                    </div>
+                    <ContextActionTriggerSlot />
                   </div>
                   {record.integrity ? (
                     <StateSurface
@@ -289,6 +305,13 @@ export function ProjectKnowledgePanel({ active }: { active: boolean }) {
                               <ContextActionMenu
                                 label={`Knowledge access: ${botLabel(grant.botId)}`}
                                 scopeKey={`${contextScope}:${grant.botId}`}
+                                trigger={
+                                  <ContextActionOverflowTrigger
+                                    density="compact"
+                                    title={`Knowledge access actions for ${botLabel(grant.botId)}`}
+                                  />
+                                }
+                                triggerPlacement="slot"
                                 items={[
                                   {
                                     id: "revoke-access",
@@ -314,20 +337,23 @@ export function ProjectKnowledgePanel({ active }: { active: boolean }) {
                                     ? " · Membership inactive"
                                     : ""}
                                 </span>
-                                <WorkbenchAction
-                                  emphasis="quiet"
-                                  icon={ShieldMinus}
-                                  disabled={Boolean(busy)}
-                                  onClick={() =>
-                                    void change(
-                                      record.id,
-                                      "revoke",
-                                      grant.botId,
-                                    )
-                                  }
-                                >
-                                  Revoke access
-                                </WorkbenchAction>
+                                <div className="flex items-center gap-1">
+                                  <WorkbenchAction
+                                    emphasis="quiet"
+                                    icon={ShieldMinus}
+                                    disabled={Boolean(busy)}
+                                    onClick={() =>
+                                      void change(
+                                        record.id,
+                                        "revoke",
+                                        grant.botId,
+                                      )
+                                    }
+                                  >
+                                    Revoke access
+                                  </WorkbenchAction>
+                                  <ContextActionTriggerSlot />
+                                </div>
                               </ContextActionMenu>
                             </li>
                           ))}

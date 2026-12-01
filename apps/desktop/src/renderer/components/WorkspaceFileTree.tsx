@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import {
   ChevronDown,
   ChevronRight,
@@ -189,6 +193,13 @@ export function WorkspaceFileTree({
     <ContextActionMenu
       label="Workspace files"
       scopeKey={contextScope}
+      trigger={
+        <ContextActionOverflowTrigger
+          density="compact"
+          title="Workspace file actions"
+        />
+      }
+      triggerPlacement="slot"
       items={[
         {
           id: "expand-all",
@@ -262,6 +273,7 @@ export function WorkspaceFileTree({
             >
               <UiIcon icon={ChevronsDownUp} size="xs" />
             </button>
+            <ContextActionTriggerSlot />
           </div>
         </header>
         {filterOpen ? (
@@ -305,9 +317,16 @@ export function WorkspaceFileTree({
             const status = directory ? undefined : statuses?.get(entry.path);
             return (
               <ContextActionMenu
+                className="dl-context-action-menu-row"
                 key={entry.path}
                 label={`${directory ? "Folder" : "File"}: ${entry.path}`}
                 scopeKey={`${contextScope}:${entry.path}:${expanded}`}
+                trigger={
+                  <ContextActionOverflowTrigger
+                    density="compact"
+                    title={`${directory ? "Folder" : "File"} actions for ${entry.path}`}
+                  />
+                }
                 items={[
                   {
                     id: directory ? "toggle-folder" : "open-file",

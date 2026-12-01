@@ -2,6 +2,8 @@ import type { RepositoryMutationRequest } from "@doolittle/contracts/repository"
 import {
   type ContextAction,
   ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
   PanelTabList,
 } from "@doolittle/ui";
 import {
@@ -665,6 +667,13 @@ export function CodingWorkspaceEditor({
       <ContextActionMenu
         label="Editor context and agent"
         scopeKey={scopeKey}
+        trigger={
+          <ContextActionOverflowTrigger
+            density="compact"
+            title="Editor context and agent actions"
+          />
+        }
+        triggerPlacement="slot"
         items={[
           {
             id: "send-context",
@@ -778,6 +787,7 @@ export function CodingWorkspaceEditor({
               <span className="@max-[510px]/code:hidden">Ask Doolittle</span>
             </button>
           ) : null}
+          <ContextActionTriggerSlot />
         </footer>
       </ContextActionMenu>
     </section>

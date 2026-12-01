@@ -1,4 +1,8 @@
-import { ContextActionMenu } from "@doolittle/ui";
+import {
+  ContextActionMenu,
+  ContextActionOverflowTrigger,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { ChevronDown, Play, Wrench } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -123,6 +127,12 @@ export function AccountPoolPanel({
       <ContextActionMenu
         label={`${descriptor.label} account pool`}
         scopeKey={descriptor.provider}
+        trigger={
+          <ContextActionOverflowTrigger
+            title={`${descriptor.label} account pool actions`}
+          />
+        }
+        triggerPlacement="slot"
         items={[
           {
             id: "manage-accounts",
@@ -180,6 +190,7 @@ export function AccountPoolPanel({
             >
               {expanded ? "Done" : "Manage"}
             </WorkbenchAction>
+            <ContextActionTriggerSlot />
           </div>
         </header>
       </ContextActionMenu>

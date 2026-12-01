@@ -191,7 +191,9 @@ it("shows actual delegated progress and keeps inspected output open when another
   const runningRow = button("Show Shell command details");
   expect(runningRow.textContent).toContain("nub run test:scope");
   expect(
-    host.querySelectorAll('[data-step-status="running"] button'),
+    host.querySelectorAll(
+      '[data-step-status="running"] button.chat-activity-row',
+    ),
   ).toHaveLength(1);
   const detailsId = runningRow.getAttribute("aria-controls");
   runningRow.focus();

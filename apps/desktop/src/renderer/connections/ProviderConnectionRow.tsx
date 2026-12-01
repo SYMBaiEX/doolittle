@@ -1,4 +1,8 @@
-import { type ContextAction, ContextActionMenu } from "@doolittle/ui";
+import {
+  type ContextAction,
+  ContextActionMenu,
+  ContextActionTriggerSlot,
+} from "@doolittle/ui";
 import { LogIn, MoreHorizontal, Plug, Route } from "lucide-react";
 import type {
   ProviderAuthProvider,
@@ -167,6 +171,18 @@ export function ProviderConnectionRow({
       label={`${descriptor.label} actions`}
       items={contextActions}
       scopeKey={menuScope}
+      trigger={
+        <WorkbenchAction
+          aria-label={`More actions for ${descriptor.label}`}
+          disabled={busy}
+          emphasis="quiet"
+          icon={MoreHorizontal}
+          size="icon-sm"
+          title={`More actions for ${descriptor.label}`}
+          type="button"
+        />
+      }
+      triggerPlacement="slot"
     >
       <article
         className={`provider-connection-row${isDefault ? " is-default" : ""}`}
@@ -232,26 +248,7 @@ export function ProviderConnectionRow({
               {primaryAction.label}
             </WorkbenchAction>
           ) : null}
-          {secondaryAction ? (
-            <ContextActionMenu
-              items={contextActions}
-              label={`More actions for ${descriptor.label}`}
-              scopeKey={menuScope}
-              trigger={
-                <WorkbenchAction
-                  aria-label={`More actions for ${descriptor.label}`}
-                  disabled={busy}
-                  emphasis="quiet"
-                  icon={MoreHorizontal}
-                  size="icon-sm"
-                  title={`More actions for ${descriptor.label}`}
-                  type="button"
-                />
-              }
-            >
-              {null}
-            </ContextActionMenu>
-          ) : null}
+          <ContextActionTriggerSlot />
         </div>
       </article>
     </ContextActionMenu>

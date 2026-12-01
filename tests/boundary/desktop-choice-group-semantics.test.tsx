@@ -81,8 +81,7 @@ it("exposes automation type choices as native radio groups", () => {
 
 it("uses native radio groups for media scope and type filters", () => {
   const sessionId = "session-1";
-  const path = `/media/library?${new URLSearchParams({ sessionId })}`;
-  desktopQueryClient.setQueryData([apiResourceCacheKey(path, [])], {
+  desktopQueryClient.setQueryData([apiResourceCacheKey("/media/library", [])], {
     assets: [],
   });
   const view = mount(<MediaLibraryTab active sessionId={sessionId} />);
@@ -93,12 +92,12 @@ it("uses native radio groups for media scope and type filters", () => {
     const scopeChoices = radios(scope);
     expect(scopeChoices.map((choice) => choice.value)).toEqual(["chat", "all"]);
     expect(new Set(scopeChoices.map((choice) => choice.name)).size).toBe(1);
-    expect(scopeChoices[0]?.checked).toBe(true);
-    expect(scope?.querySelector("[aria-pressed]")).toBeNull();
-    expect(enterKeyPrevented(scopeChoices[1])).toBe(true);
-
-    act(() => scopeChoices[1]?.click());
     expect(scopeChoices[1]?.checked).toBe(true);
+    expect(scope?.querySelector("[aria-pressed]")).toBeNull();
+    expect(enterKeyPrevented(scopeChoices[0])).toBe(true);
+
+    act(() => scopeChoices[0]?.click());
+    expect(scopeChoices[0]?.checked).toBe(true);
 
     const type = view.container.querySelector(
       '[role="radiogroup"][aria-label="Asset type"]',

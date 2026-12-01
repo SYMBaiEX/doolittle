@@ -216,9 +216,15 @@ export class BotConversationLedger {
   private readonly path: string;
   private readonly backupPath: string;
   private readonly conversations = new Map<string, BoundConversation>();
+  /** Host-confirmed drafts are authoritative in memory but never inventory. */
+  private readonly provisionalConversations = new Map<
+    string,
+    BoundConversation
+  >();
   private readonly runs = new Map<string, BoundRun>();
   private readonly projects = new Map<string, BoundProject>();
   private readonly resources = new Map<string, BoundResource>();
+  private readonly importedConversationIds = new Set<string>();
 
   constructor(runtimeDataDir: string) {
     this.path = resolve(runtimeDataDir, "bots", "conversation-owners.json");
@@ -244,6 +250,9 @@ export class BotConversationLedger {
     if (backup) this.mergeCopy(backup);
     if (primary && primary !== backup) this.mergeCopy(primary);
     if ((!primary && backup) || (primary && !backup)) this.save("repair");
+    for (const sessionId of this.conversations.keys()) {
+      this.importedConversationIds.add(sessionId);
+    }
   }
 
   private mergeCopy(ledger: StoredLedger): void {
@@ -309,9 +318,20 @@ export class BotConversationLedger {
   get(sessionId: string): BoundConversation | null {
     if (!SESSION_ID.test(sessionId))
       throw new Error("Conversation ID is invalid.");
-    return this.conversations.get(sessionId) ?? null;
+    return (
+      this.conversations.get(sessionId) ??
+      this.provisionalConversations.get(sessionId) ??
+      null
+    );
   }
 
+  isProvisional(sessionId: string): boolean {
+    if (!SESSION_ID.test(sessionId))
+      throw new Error("Conversation ID is invalid.");
+    return this.provisionalConversations.has(sessionId);
+  }
+
+  /** Inventory contains durable conversations only; drafts stay ephemeral. */
   list(botId: string): BoundConversation[] {
     if (!isBotId(botId)) throw new Error("Bot ID is invalid.");
     return [...this.conversations.values()]
@@ -325,6 +345,7 @@ export class BotConversationLedger {
     projectId?: string,
     workspacePath?: string,
     projectContext?: BoundConversation["projectContext"],
+    options: { provisional?: boolean } = {},
   ): BoundConversation {
     if (
       !isBotId(botId) ||
@@ -335,7 +356,8 @@ export class BotConversationLedger {
     ) {
       throw new Error("Conversation owner input is invalid.");
     }
-    const existing = this.conversations.get(sessionId);
+    const provisional = this.provisionalConversations.get(sessionId);
+    const existing = this.conversations.get(sessionId) ?? provisional;
     if (existing) {
       if (
         existing.botId !== botId ||
@@ -345,7 +367,21 @@ export class BotConversationLedger {
       ) {
         throw new Error("Conversation belongs to a different bot or project.");
       }
-      return existing;
+      if (!provisional || options.provisional) return existing;
+      const promoted = {
+        ...existing,
+        updatedAt: new Date().toISOString(),
+      };
+      this.provisionalConversations.delete(sessionId);
+      this.conversations.set(sessionId, promoted);
+      try {
+        this.save();
+      } catch (error) {
+        this.conversations.delete(sessionId);
+        this.provisionalConversations.set(sessionId, existing);
+        throw error;
+      }
+      return promoted;
     }
     const now = new Date().toISOString();
     const created: BoundConversation = {
@@ -357,6 +393,10 @@ export class BotConversationLedger {
       createdAt: now,
       updatedAt: now,
     };
+    if (options.provisional) {
+      this.provisionalConversations.set(sessionId, created);
+      return created;
+    }
     this.conversations.set(sessionId, created);
     try {
       this.save();
@@ -395,6 +435,10 @@ export class BotConversationLedger {
     if (!current || current.botId !== botId)
       throw new Error("Conversation belongs to a different bot.");
     const updated = { ...current, updatedAt: new Date().toISOString() };
+    if (this.provisionalConversations.has(sessionId)) {
+      this.provisionalConversations.set(sessionId, updated);
+      return updated;
+    }
     this.conversations.set(sessionId, updated);
     try {
       this.save();
@@ -436,14 +480,63 @@ export class BotConversationLedger {
       ...(conversation.projectId ? { projectId: conversation.projectId } : {}),
       createdAt: new Date().toISOString(),
     };
+    // A run submission is the first durable fact about a provisional chat.
+    // Promote owner and run in one save so a crash cannot strand runtime work.
+    const provisional = this.provisionalConversations.get(sessionId);
+    if (provisional) {
+      this.provisionalConversations.delete(sessionId);
+      this.conversations.set(sessionId, conversation);
+    }
     this.runs.set(runId, created);
     try {
       this.save();
     } catch (error) {
       this.runs.delete(runId);
+      if (provisional) {
+        this.conversations.delete(sessionId);
+        this.provisionalConversations.set(sessionId, provisional);
+      }
       throw error;
     }
     return created;
+  }
+
+  /** Pre-upgrade durable rows without a local run may be unsent draft debris. */
+  legacyEmptyConversationCandidates(): BoundConversation[] {
+    return [...this.conversations.values()].filter(
+      (record) =>
+        this.importedConversationIds.has(record.sessionId) &&
+        ![...this.runs.values()].some(
+          (run) => run.sessionId === record.sessionId,
+        ),
+    );
+  }
+
+  /** Remove only the exact unchanged row after canonical runtime verification. */
+  removeVerifiedEmptyLegacyConversation(expected: BoundConversation): boolean {
+    if (!this.importedConversationIds.has(expected.sessionId)) return false;
+    const current = this.conversations.get(expected.sessionId);
+    if (
+      !current ||
+      current.botId !== expected.botId ||
+      current.projectId !== expected.projectId ||
+      current.workspacePath !== expected.workspacePath ||
+      current.updatedAt !== expected.updatedAt ||
+      [...this.runs.values()].some(
+        (run) => run.sessionId === expected.sessionId,
+      )
+    ) {
+      return false;
+    }
+    this.conversations.delete(expected.sessionId);
+    try {
+      this.save();
+    } catch (error) {
+      this.conversations.set(expected.sessionId, current);
+      throw error;
+    }
+    this.importedConversationIds.delete(expected.sessionId);
+    return true;
   }
 
   getProject(projectId: string): BoundProject | null {

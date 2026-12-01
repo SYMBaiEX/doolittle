@@ -874,12 +874,17 @@ export function CodingWorkspacePage({
   };
 
   if (!hasWorkspace) {
+    const previewSurface = surface === "preview";
     return (
       <div className={`page ${CODING_WORKSPACE_PAGE_CLASS} overflow-y-auto`}>
         <PageHeader
-          description="Inspect files, changes, and workspace operations."
+          description={
+            previewSurface
+              ? "Preview localhost apps and capture browser evidence."
+              : "Inspect files, changes, and workspace operations."
+          }
           eyebrow="Workspace"
-          title="Code"
+          title={previewSurface ? "Preview & evidence" : "Code"}
         />
         {active ? (
           <EmptyBlock
@@ -893,15 +898,21 @@ export function CodingWorkspacePage({
               </button>
             }
             density="compact"
-            title="Start a project conversation"
+            title={
+              previewSurface
+                ? "Open a project to preview its app"
+                : "Start a project conversation"
+            }
           >
-            Choose a folder and confirm access for this bot. Doolittle opens a
-            conversation with that project’s files and tools.
+            {previewSurface
+              ? "Choose a folder and confirm access for this bot. Localhost preview and evidence capture then become available for that project workspace."
+              : "Choose a folder and confirm access for this bot. Doolittle opens a conversation with that project’s files and tools."}
           </EmptyBlock>
         ) : (
           <OfflineRouteState>
-            Workspace files, repository state, and coding actions are
-            unavailable until the local runtime is ready.
+            {previewSurface
+              ? "Browser preview and evidence capture are unavailable until the local runtime is ready."
+              : "Workspace files, repository state, and coding actions are unavailable until the local runtime is ready."}
           </OfflineRouteState>
         )}
       </div>
