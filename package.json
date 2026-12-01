@@ -62,6 +62,7 @@
     "packages/acp",
     "packages/agent",
     "packages/contracts",
+    "packages/chat-presentation",
     "packages/ui",
     "packages/evals",
     "packages/plugins",
