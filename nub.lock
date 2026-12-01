@@ -280,6 +280,9 @@ importers:
       '@doolittle/agent':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@doolittle/chat-presentation':
+        specifier: workspace:*
+        version: link:../../packages/chat-presentation
       '@doolittle/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

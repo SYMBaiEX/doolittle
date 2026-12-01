@@ -1,4 +1,8 @@
 import { decorateLiveActivity } from "../activity-chrome";
+import {
+  createCliRunEvidenceStore,
+  projectCliRunEvidence,
+} from "../run-evidence";
 import type { ResponseTranscriptEntry } from "../transcript-renderer/index";
 import { exportTranscriptArtifact } from "./export";
 import { nowStamp, resolveTranscriptEntryKind } from "./labels";
@@ -10,6 +14,7 @@ export function createTuiTranscriptController(
   options: TuiTranscriptOptions,
 ): TuiTranscriptController {
   const responseHistory: ResponseTranscriptEntry[] = [];
+  const runEvidence = createCliRunEvidenceStore();
   let liveResponse: ResponseTranscriptEntry | undefined;
   let liveToolTrail: string[] = [];
   let expandBodies = false;
@@ -22,6 +27,28 @@ export function createTuiTranscriptController(
       transcriptExportPath: options.transcriptExportPath,
       expandBodies,
     });
+  };
+
+  const withStructuredEvidence = (
+    entry: ResponseTranscriptEntry,
+    runId: string | undefined,
+  ): ResponseTranscriptEntry => {
+    if (!runId) return entry;
+    const evidence = runEvidence.get(runId);
+    if (!evidence) return { ...entry, runId };
+    const projection = projectCliRunEvidence({
+      evidence,
+      body: entry.body,
+      createdAt: entry.at,
+      pending: entry.pending,
+      error: entry.status === "failed",
+    });
+    return {
+      ...entry,
+      runId,
+      parts: projection.parts,
+      ...(projection.sources ? { sources: projection.sources } : {}),
+    };
   };
 
   options.responsePane.key?.(["+"], () => {
@@ -38,7 +65,7 @@ export function createTuiTranscriptController(
     body: string,
     next?: { kind?: ResponseTranscriptEntry["kind"]; pending?: boolean },
   ) => {
-    liveResponse = buildLiveResponse({
+    const built = buildLiveResponse({
       label,
       body,
       liveToolTrail,
@@ -46,6 +73,7 @@ export function createTuiTranscriptController(
       kind: next?.kind,
       pending: next?.pending,
     });
+    liveResponse = withStructuredEvidence(built, liveResponse?.runId);
     renderResponsePane();
   };
 
@@ -84,16 +112,21 @@ export function createTuiTranscriptController(
         captureToolTrace && liveToolTrail.length > 0
           ? [...liveToolTrail]
           : undefined;
-      responseHistory.push({
-        label,
-        body,
-        at: nowStamp(),
-        elapsed: entryOptions?.elapsed,
-        kind: entryOptions?.kind ?? resolveTranscriptEntryKind(label),
-        tone: entryOptions?.tone,
-        status: entryOptions?.status,
-        toolTrace,
-      });
+      const entry = withStructuredEvidence(
+        {
+          label,
+          body,
+          at: nowStamp(),
+          elapsed: entryOptions?.elapsed,
+          kind: entryOptions?.kind ?? resolveTranscriptEntryKind(label),
+          tone: entryOptions?.tone,
+          status: entryOptions?.status,
+          toolTrace,
+        },
+        entryOptions?.runId,
+      );
+      responseHistory.push(entry);
+      if (entryOptions?.runId) runEvidence.clear(entryOptions.runId);
       if (captureToolTrace) {
         liveToolTrail = [];
         liveResponse = undefined;
@@ -109,11 +142,20 @@ export function createTuiTranscriptController(
       liveToolTrail.push(nextLine);
       refreshLiveResponse();
     },
+    pushLiveRunEvent(event) {
+      if (event.sessionId !== options.state.activeSessionId) return;
+      runEvidence.capture(event);
+      if (!liveResponse) return;
+      if (liveResponse.runId && liveResponse.runId !== event.run.runId) return;
+      liveResponse = withStructuredEvidence(liveResponse, event.run.runId);
+      renderResponsePane();
+    },
     refreshLiveResponse,
     resetResponses() {
       responseHistory.length = 0;
       liveResponse = undefined;
       liveToolTrail = [];
+      runEvidence.reset();
       renderResponsePane();
     },
     clearLiveResponse() {

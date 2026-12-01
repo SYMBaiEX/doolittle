@@ -1,6 +1,7 @@
 import type { AppLogger } from "@doolittle/agent/logging/logger";
 import type { AppContext } from "@doolittle/agent/runtime/bootstrap";
 import type { TuiThemeProfile } from "@doolittle/agent/runtime/theme-catalog";
+import type { RunUpdateEvent } from "@doolittle/contracts/run";
 import type blessed from "blessed";
 import type { CliExecutionResult, CliState } from "../../execution/index";
 import type { ResponseTranscriptEntry } from "../../transcript-renderer/index";
@@ -49,6 +50,7 @@ export interface TuiStartSetupResult {
   exportTranscript: () => void;
   getLiveResponse: () => ResponseTranscriptEntry | undefined;
   pushLiveToolEvent: (detail: string) => void;
+  pushLiveRunEvent: (event: RunUpdateEvent) => void;
   refreshLiveResponse: () => void;
   resetResponses: () => void;
   setLiveResponse: (

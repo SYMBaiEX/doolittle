@@ -141,6 +141,7 @@ export async function handleQueuedResult(
         kind: options.kind,
         tone: options.result.tone,
         status: options.result.status,
+        ...(options.result.runId ? { runId: options.result.runId } : {}),
       },
     );
     if (options.result.tone !== "agent") {

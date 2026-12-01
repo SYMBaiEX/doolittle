@@ -52,6 +52,7 @@ export function createTuiStartSetup(
     exportTranscript: surfaces.transcript.exportTranscript,
     getLiveResponse: surfaces.transcript.getLiveResponse,
     pushLiveToolEvent: surfaces.transcript.pushLiveToolEvent,
+    pushLiveRunEvent: surfaces.transcript.pushLiveRunEvent,
     refreshLiveResponse: surfaces.transcript.refreshLiveResponse,
     resetResponses: surfaces.transcript.resetResponses,
     setLiveResponse: surfaces.transcript.setLiveResponse,

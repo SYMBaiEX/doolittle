@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AppContext } from "@doolittle/agent/runtime/bootstrap";
 import { handleAgentTurn } from "@doolittle/agent/runtime/chat";
 import { normalizeSlashCommandSyntax } from "@doolittle/agent/runtime/command-catalog";
@@ -53,13 +54,13 @@ export async function executeCliInput(
   }
 
   const nativeRoomId = stableRuntimeUuid(state.activeSessionId);
-  const previousRunId =
-    context.services.runController?.getByRoomId(nativeRoomId)?.runId;
+  const runId = randomUUID();
   const response = await handleAgentTurn(
     {
       message: normalizedTrimmed,
       userId: "local-user",
       roomId: state.activeSessionId,
+      runId,
       source: "cli",
     },
     context,
@@ -96,7 +97,7 @@ export async function executeCliInput(
   const receipt = context.services.runController?.getByRoomId(nativeRoomId);
   const ownedReceipt =
     receipt &&
-    receipt.runId !== previousRunId &&
+    receipt.runId === runId &&
     receipt.sessionId === state.activeSessionId &&
     receipt.source === "cli";
   const status = ownedReceipt
@@ -114,6 +115,7 @@ export async function executeCliInput(
   const executionStatus = providerUnavailable ? "failed" : status;
   return {
     text: response,
+    runId,
     tone: providerUnavailable
       ? "warning"
       : executionStatus === "failed"
