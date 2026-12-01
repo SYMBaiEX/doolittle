@@ -1,5 +1,9 @@
 import type { CliExecutionResult } from "../execution/index";
 import { executeCliInput, getCliErrorMessage } from "../execution/index";
+import {
+  createCliRunEvidenceStore,
+  projectCliRunEvidence,
+} from "../run-evidence";
 import { currentSessionElapsed } from "../shell-chrome";
 import type { ResponseTranscriptEntry } from "../transcript-renderer/index";
 import { defaultNowStamp, isConversationalInput } from "./render";
@@ -74,12 +78,29 @@ export async function processPlainCliLine(
   responseHistory.push(resolveInputEntry(line, nowStamp()));
   persistTranscript(responseHistory);
 
+  const runEvidence = createCliRunEvidenceStore();
+  const unsubscribeRunUpdates = context.services.runController.onUpdate(
+    (event) => {
+      if (event.sessionId === state.activeSessionId) runEvidence.capture(event);
+    },
+  );
+
   try {
     executionState.activeTurnAbortController = new AbortController();
     const result = await executeInput(line, context, state, {
       abortSignal: executionState.activeTurnAbortController.signal,
     });
     if (result.text) {
+      const at = nowStamp();
+      const evidence = result.runId ? runEvidence.get(result.runId) : undefined;
+      const structured = evidence
+        ? projectCliRunEvidence({
+            evidence,
+            body: result.text,
+            createdAt: at,
+            error: result.status === "failed",
+          })
+        : undefined;
       pushPlainEntry(
         {
           label: resolveResultLabel(
@@ -88,11 +109,14 @@ export async function processPlainCliLine(
             result.tone,
           ),
           body: result.text,
-          at: nowStamp(),
+          at,
           elapsed: getElapsed(context, state.activeSessionId),
           kind: resolveResultEntryKind(line, result.tone),
           tone: result.tone,
           status: result.status,
+          ...(result.runId ? { runId: result.runId } : {}),
+          ...(structured?.parts ? { parts: structured.parts } : {}),
+          ...(structured?.sources ? { sources: structured.sources } : {}),
         },
         result.tone,
       );
@@ -115,6 +139,7 @@ export async function processPlainCliLine(
     );
     return { shouldExit: false };
   } finally {
+    unsubscribeRunUpdates();
     executionState.activeTurnAbortController = null;
     executionState.turnCancellationPending = false;
   }

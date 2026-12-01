@@ -13,6 +13,7 @@ export function installTuiStartRuntimeObservers(
     appendActivity: surfaces.appendActivity,
     pushNotice: surfaces.pushNotice,
     pushLiveToolEvent: surfaces.pushLiveToolEvent,
+    pushLiveRunEvent: surfaces.pushLiveRunEvent,
     getLiveResponse: () => surfaces.getLiveResponse(),
     refreshLiveResponse: surfaces.refreshLiveResponse,
     scheduleRefreshPanels: surfaces.scheduleRefreshPanels,

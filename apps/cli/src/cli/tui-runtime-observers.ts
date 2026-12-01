@@ -3,6 +3,7 @@ import {
   formatRunEvent,
   shouldRenderRunEvent,
 } from "@doolittle/agent/runtime/run-progress";
+import type { RunUpdateEvent } from "@doolittle/contracts/run";
 import type { CliState } from "./execution/index";
 import { terminalGlyph } from "./terminal-glyphs";
 import { truncate } from "./text-utils";
@@ -18,6 +19,7 @@ interface TuiRuntimeObserverOptions {
   ) => void;
   pushNotice: (kind: "context" | "skills" | "status", message: string) => void;
   pushLiveToolEvent: (detail: string) => void;
+  pushLiveRunEvent: (event: RunUpdateEvent) => void;
   getLiveResponse: () =>
     | {
         pending?: boolean;
@@ -37,6 +39,7 @@ export function installTuiRuntimeObservers(
     appendActivity,
     pushNotice,
     pushLiveToolEvent,
+    pushLiveRunEvent,
     getLiveResponse,
     refreshLiveResponse,
     scheduleRefreshPanels,
@@ -76,6 +79,9 @@ export function installTuiRuntimeObservers(
         scheduleRefreshPanels();
         return;
       }
+      // Retain immutable structured evidence before render policy or string
+      // formatting decides which subset is visible in the terminal viewport.
+      pushLiveRunEvent(event);
       if (event.type === "approvals" && event.run.pendingApprovals > 0) {
         pushNotice(
           "status",

@@ -48,6 +48,7 @@ export interface TuiCommandQueueOptions {
       kind?: ResponseTranscriptEntry["kind"];
       tone?: ResponseTranscriptEntry["tone"];
       status?: ResponseTranscriptEntry["status"];
+      runId?: ResponseTranscriptEntry["runId"];
     },
   ) => void;
   pushNotice: (kind: "context" | "skills" | "status", message: string) => void;

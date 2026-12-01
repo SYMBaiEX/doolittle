@@ -1,4 +1,5 @@
 import type { AppContext } from "@doolittle/agent/runtime/bootstrap";
+import type { RunUpdateEvent } from "@doolittle/contracts/run";
 import type { CliExecutionResult, CliState } from "../execution/index";
 import type { ResponseTranscriptEntry } from "../transcript-renderer/index";
 
@@ -38,6 +39,7 @@ export interface TuiTranscriptController {
       kind?: ResponseTranscriptEntry["kind"];
       tone?: ResponseTranscriptEntry["tone"];
       status?: ResponseTranscriptEntry["status"];
+      runId?: ResponseTranscriptEntry["runId"];
     },
   ): void;
   refreshLiveResponse(): void;
@@ -47,6 +49,7 @@ export interface TuiTranscriptController {
     options?: { kind?: ResponseTranscriptEntry["kind"]; pending?: boolean },
   ): void;
   pushLiveToolEvent(detail: string): void;
+  pushLiveRunEvent(event: RunUpdateEvent): void;
   resetResponses(): void;
   clearLiveResponse(): void;
   getLiveResponse(): ResponseTranscriptEntry | undefined;

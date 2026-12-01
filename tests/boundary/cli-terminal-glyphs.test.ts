@@ -194,6 +194,7 @@ function installRuntimeObserverHarness() {
     },
     pushNotice: () => {},
     pushLiveToolEvent: () => {},
+    pushLiveRunEvent: () => {},
     getLiveResponse: () => undefined,
     refreshLiveResponse: () => {},
     scheduleRefreshPanels: () => {},

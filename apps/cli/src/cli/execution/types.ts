@@ -13,6 +13,8 @@ export interface CliExecutionResult {
   text: string;
   tone?: "info" | "success" | "warning" | "error" | "agent";
   shouldExit?: boolean;
+  /** Caller-generated durable identity for runtime-backed turns; local command results do not fabricate one. */
+  runId?: string;
   /** Terminal execution classification, including local degradation facts not represented in SDK run receipts. */
   status?: "completed" | "failed" | "cancelled";
 }
