@@ -152,6 +152,12 @@ describe("desktop chat history sections", () => {
       act(() => current.click());
       expect(open).toHaveBeenCalledExactlyOnceWith("Project chat");
 
+      expect(
+        button(host, "Doolittle")
+          .querySelector(".chat-history-disclosure-title")
+          ?.getAttribute("title"),
+      ).toBe("Doolittle");
+
       act(() => button(host, "Doolittle").click());
       expect(button(host, "Doolittle").getAttribute("aria-expanded")).toBe(
         "false",

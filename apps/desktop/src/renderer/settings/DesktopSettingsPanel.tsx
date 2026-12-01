@@ -51,7 +51,30 @@ export function DesktopSettingsPanel({
           className={`${SETTINGS_ROW_LAYOUT_CLASS} dl-settings-preference-row`}
         >
           <div className="setting-copy">
-            <strong>Keep running in the background</strong>
+            <label className="settings-inline-toggle">
+              <strong>Keep running in the background</strong>
+              <span className={SETTINGS_SWITCH_CLASS}>
+                <input
+                  checked={lifecycle?.keepRunningInBackground ?? false}
+                  className={SETTINGS_SWITCH_INPUT_CLASS}
+                  disabled={!lifecycle || lifecycleBusy}
+                  aria-describedby="desktop-background-description"
+                  aria-label="Keep running in the background"
+                  type="checkbox"
+                  onChange={(event) => onBackgroundChange(event.target.checked)}
+                />
+                <i className={SETTINGS_SWITCH_TRACK_CLASS} aria-hidden="true" />
+                <span className={SETTINGS_SWITCH_LABEL_CLASS}>
+                  {!lifecycle
+                    ? lifecycleError
+                      ? "Unavailable"
+                      : "Loading…"
+                    : lifecycle.keepRunningInBackground
+                      ? "On"
+                      : "Off"}
+                </span>
+              </span>
+            </label>
             <small id="desktop-background-description">
               When enabled, closing the window hides Doolittle so active local
               work can continue. Quit always stops it.
@@ -67,29 +90,8 @@ export function DesktopSettingsPanel({
               <small role="status">Saving background behavior…</small>
             ) : null}
           </div>
-          <div className="setting-control">
-            <label className={SETTINGS_SWITCH_CLASS}>
-              <input
-                checked={lifecycle?.keepRunningInBackground ?? false}
-                className={SETTINGS_SWITCH_INPUT_CLASS}
-                disabled={!lifecycle || lifecycleBusy}
-                aria-describedby="desktop-background-description"
-                aria-label="Keep running in the background"
-                type="checkbox"
-                onChange={(event) => onBackgroundChange(event.target.checked)}
-              />
-              <i className={SETTINGS_SWITCH_TRACK_CLASS} aria-hidden="true" />
-              <span className={SETTINGS_SWITCH_LABEL_CLASS}>
-                {!lifecycle
-                  ? lifecycleError
-                    ? "Unavailable"
-                    : "Loading…"
-                  : lifecycle.keepRunningInBackground
-                    ? "On"
-                    : "Off"}
-              </span>
-            </label>
-            {lifecycleError && onLifecycleRetry ? (
+          {lifecycleError && onLifecycleRetry ? (
+            <div className="setting-control">
               <WorkbenchAction
                 disabled={lifecycleBusy}
                 emphasis="quiet"
@@ -98,8 +100,8 @@ export function DesktopSettingsPanel({
               >
                 Retry desktop state
               </WorkbenchAction>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
         <div
           className={`${SETTINGS_ROW_LAYOUT_CLASS} dl-settings-preference-row`}

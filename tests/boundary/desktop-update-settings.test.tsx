@@ -14,7 +14,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function render(update: DesktopUpdateState, onDownloadUpdate = vi.fn()) {
+async function render(
+  update: DesktopUpdateState,
+  onDownloadUpdate = vi.fn(),
+  onBackgroundChange = vi.fn(),
+) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await act(async () =>
     root.render(
@@ -22,7 +26,7 @@ async function render(update: DesktopUpdateState, onDownloadUpdate = vi.fn()) {
         lifecycle={{ keepRunningInBackground: false }}
         update={update}
         updateBusy={false}
-        onBackgroundChange={() => {}}
+        onBackgroundChange={onBackgroundChange}
         onCheckUpdates={() => {}}
         onDownloadUpdate={onDownloadUpdate}
         onInstallUpdate={() => {}}
@@ -31,6 +35,30 @@ async function render(update: DesktopUpdateState, onDownloadUpdate = vi.fn()) {
   );
   return onDownloadUpdate;
 }
+
+it("keeps the background toggle beside its visible setting label", async () => {
+  const onBackgroundChange = vi.fn();
+  await render(
+    {
+      phase: "unavailable",
+      message: "Updates are unavailable in development.",
+    },
+    vi.fn(),
+    onBackgroundChange,
+  );
+  const input = container.querySelector<HTMLInputElement>(
+    'input[aria-label="Keep running in the background"]',
+  );
+  const group = input?.closest(".settings-inline-toggle");
+  expect(group?.textContent).toContain("Keep running in the background");
+  expect(group?.textContent).toContain("Off");
+
+  const visibleLabel = Array.from(group?.querySelectorAll("strong") ?? []).find(
+    (element) => element.textContent === "Keep running in the background",
+  );
+  await act(async () => visibleLabel?.click());
+  expect(onBackgroundChange).toHaveBeenCalledWith(true);
+});
 
 it("offers a direct retry when a known update download fails", async () => {
   const onDownloadUpdate = await render({

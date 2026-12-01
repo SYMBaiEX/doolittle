@@ -2,6 +2,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  RESOURCE_STATUS_SLOW_MS,
+  ResourceStatusBar,
+} from "../../apps/desktop/src/renderer/components/ResourceStatusBar";
 import { PlanPanel } from "../../apps/desktop/src/renderer/orchestration/PlanPanel";
 import { TaskQueuePanel } from "../../apps/desktop/src/renderer/orchestration/TaskQueuePanel";
 
@@ -113,4 +117,104 @@ it("keeps the empty plans state factual when creation is unavailable", () => {
   act(() => root.render(<PlanPanel {...planPanelProps()} />));
   expect(container.textContent).toContain("No plans yet");
   expect(container.querySelector(".workbench-empty__actions")).toBeNull();
+});
+
+it("names waiting and failed orchestration resources behind the aggregate status", () => {
+  const retryPlans = vi.fn();
+  act(() =>
+    root.render(
+      <ResourceStatusBar
+        resources={[
+          {
+            label: "orchestration overview",
+            resource: {
+              data: { overview: {} },
+              error: "",
+              loading: false,
+              reload: noop,
+              status: "ready",
+            },
+          },
+          {
+            label: "plans",
+            resource: {
+              data: null,
+              error: "runtime registry missing",
+              loading: false,
+              reload: retryPlans,
+              status: "error",
+            },
+          },
+          {
+            label: "task queue",
+            resource: {
+              data: null,
+              error: "",
+              loading: true,
+              reload: noop,
+              status: "loading",
+            },
+          },
+          {
+            label: "account pool",
+            required: false,
+            resource: {
+              data: null,
+              error: "",
+              loading: true,
+              reload: noop,
+              status: "loading",
+            },
+          },
+        ]}
+      />,
+    ),
+  );
+
+  expect(container.textContent).toContain("Waiting on task queue");
+  expect(container.textContent).toContain("Waiting on account pool (optional)");
+  expect(container.textContent).toContain(
+    "plans failed: runtime registry missing",
+  );
+  const retry = Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent === "Retry failed",
+  );
+  act(() => retry?.click());
+  expect(retryPlans).toHaveBeenCalledOnce();
+});
+
+it("explains when orchestration resources take longer than expected", () => {
+  vi.useFakeTimers();
+  try {
+    act(() =>
+      root.render(
+        <ResourceStatusBar
+          resources={[
+            {
+              label: "task queue",
+              resource: {
+                data: null,
+                error: "",
+                loading: true,
+                reload: noop,
+                status: "loading",
+              },
+            },
+          ]}
+        />,
+      ),
+    );
+    expect(container.textContent).not.toContain("Taking longer than expected");
+
+    act(() => {
+      vi.advanceTimersByTime(RESOURCE_STATUS_SLOW_MS);
+    });
+
+    expect(container.textContent).toContain("Taking longer than expected");
+    expect(container.textContent).toContain(
+      "Missing content appears automatically when responses arrive",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
 });
